@@ -278,6 +278,8 @@ deed-lang/
 
 ## 十、许可
 
+变更记录见 [`CHANGELOG.md`](CHANGELOG.md)；想报「它在我的代码上判错了」或参与进来，见 [`CONTRIBUTING.md`](CONTRIBUTING.md)。
+
 **MIT OR Apache-2.0 双授权，任选其一**（Rust 生态惯例，两者都不是 copyleft）：[`LICENSE-MIT`](LICENSE-MIT) · [`LICENSE-APACHE`](LICENSE-APACHE)
 
 你不需要在界面上贴署名，也不需要把改动开源回来。唯一的要求写在 Apache-2.0 里：改了文件要留一句"改过"。

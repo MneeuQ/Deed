@@ -8,7 +8,7 @@
 Deed answers one question your test suite cannot: *how trustworthy is this function right now* — and
 turns the answer into a number that a CI job can gate on.
 
-![deed gate: a failing crate, then a passing one](docs/demo.gif)
+![deed gate: a failing crate, then a passing one](https://raw.githubusercontent.com/MneeuQ/Deed/main/docs/demo.gif)
 
 No new language. No new build system. No `.deed` source files. Contracts live on your existing
 functions, in your existing syntax.
@@ -299,3 +299,6 @@ report text.
 ## License
 
 MIT OR Apache-2.0, at your option.
+
+Change history: [`CHANGELOG.md`](CHANGELOG.md). If it judged your code wrong, or you want to
+contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md).
