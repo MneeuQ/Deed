@@ -75,8 +75,8 @@ cargo build --release --bin deed
 ./target/release/deed gate --crate tankdemo  # expect PASS, exit 0
 ```
 
-On the broken one, verbatim output (the CLI's report text is Chinese today — see Status; the exit
-code and JSON output are what CI reads):
+On the broken one, verbatim output (repeated violation lines collapsed; the CLI's report text is
+Chinese today — see Status; the exit code and JSON output are what CI reads):
 
 ```
 违约明细（子句原文）：
@@ -86,26 +86,46 @@ code and JSON output are what CI reads):
   deed witness: bucket(a=-2, b=-380, c=1) :: postcondition failed in median mask=4
 
 TRUST REPORT (P1 / Rust)   demo
-7 个函数 · proved 0 / tested 2 / assumed 3 / unproven 2
-  unproven ✗ pub bucket   契约 1需/1诺   依赖衰减: bucket → median
-  unproven ✗ pub median   契约 1需/3诺   违约：后置条件
-  assumed  · pub scale    契约 0需/0诺   无契约（视为 assumed）
+7 个函数 · 扫描 8 ms · 可达 7/7 · proved 0 / tested 2 / assumed 3 / unproven 2
+  unproven ✗ pub bucket   契约 1需/1诺   src/lib.rs:40   依赖衰减: bucket → median
+  unproven ✗ pub median   契约 1需/3诺   src/lib.rs:33   违约：后置条件
+  assumed  · pub scale    契约 0需/0诺   src/lib.rs:45   无契约（视为 assumed）
 GATE: FAIL
+  公开 API `median` 暴露未兑现契约：median
+  公开 API `bucket` 暴露未兑现契约：bucket → median
 exit=1
 ```
 
+Reading the parts that matter:
+
+| field | meaning |
+|---|---|
+| `7 个函数 · 扫描 8 ms · 可达 7/7` | functions found, scan time, and how many the sampler can actually reach |
+| `契约 1需/1诺` | 1 `requires`, 1 `ensures` — the contract's shape |
+| `src/lib.rs:40` | where to look |
+| `依赖衰减: bucket → median` | `bucket` is red **only** because it calls the bad `median` — this is the lattice propagating |
+| `mask=4` | bitmask of the failing `ensures` clauses (clause #2 → bit 2 → `4`), so a 5-clause contract tells you which one broke |
+
 Two things to notice. The failure is reported as **a concrete input** — `median(a=-2, b=-380, c=1)` —
 not as "test failed", so it can be pasted straight back into an agent loop. And `bucket` is red
-**only because** it calls the bad `median`; that line (`依赖衰减: bucket → median`) is the lattice
-doing its job.
+**only because** it calls the bad `median`; that `依赖衰减` line is the lattice doing its job.
 
-On the healthy crate, `tankdemo` reports `tested 10 / assumed 0 / unproven 0` and `GATE: PASS`.
+On the healthy crate (verbatim, trimmed to three rows):
+
+```
+TRUST REPORT (P1 / Rust)   tankdemo
+10 个函数 · 扫描 10 ms · 可达 10/10 · proved 0 / tested 10 / assumed 0 / unproven 0
+  tested   ✓ pub ray_hit_distance  契约 1需/3诺   src/lib.rs:23   抽样未违约
+  tested   ✓ pub k1_preview_is_sound契约 2需/1诺   src/balance.rs:46   抽样未违约
+GATE: PASS
+exit=0
+```
 
 On any real codebase, `scan` gives the lay of the land without running anything:
 
 ```
 $ ./target/release/deed scan --crate deed-cli
-77 个函数 · 扫描 18 ms · 可达 44/77 · proved 0 / tested 0 / assumed 77 / unproven 0
+77 个函数 · 扫描 28 ms · 可达 44/77 · proved 0 / tested 0 / assumed 77 / unproven 0
 ```
 
 77 functions, 18 ms, 44 reachable by the sampler, 0 with contracts. That output is the value
@@ -121,8 +141,11 @@ proposition: nobody knows that number about their own repo.
 ```toml
 # Cargo.toml
 [dependencies]
-deed-macros = { path = "../deed-macros" }   # or the published crate, once released
+deed-macros = "0.1.2"
 ```
+
+(Building from a checkout of this repo instead? Use the path dependency:
+`deed-macros = { path = "../deed-macros" }`.)
 
 ```rust
 use deed_macros::contract;
