@@ -13,7 +13,7 @@ turns the answer into a number that a CI job can gate on.
 No new language. No new build system. No `.deed` source files. Contracts live on your existing
 functions, in your existing syntax.
 
-> 中文说明见 [`README.md`](README.md) · 定位与边界见 [`POSITIONING.md`](POSITIONING.md)
+> 中文说明见 [`README.md`](https://github.com/MneeuQ/Deed/blob/main/README.md) · 定位与边界见 [`POSITIONING.md`](https://github.com/MneeuQ/Deed/blob/main/POSITIONING.md)
 
 ---
 
@@ -65,10 +65,10 @@ Stable Rust, no runtime dependencies, no network access at run time.
 ## See it in 30 seconds
 
 Two crates ship in this repo on purpose: `p0/demo` is *known to be wrong*, `p0/tankdemo` is *known
-to be sound*.
+to be sound*. Unless you already have the source:
 
 ```bash
-cd p0
+git clone https://github.com/MneeuQ/Deed && cd Deed/p0
 cargo build --release --bin deed
 
 ./target/release/deed gate --crate demo      # expect FAIL, exit 1
@@ -300,5 +300,5 @@ report text.
 
 MIT OR Apache-2.0, at your option.
 
-Change history: [`CHANGELOG.md`](CHANGELOG.md). If it judged your code wrong, or you want to
-contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Change history: [`CHANGELOG.md`](https://github.com/MneeuQ/Deed/blob/main/CHANGELOG.md). If it judged your code wrong, or you want to
+contribute: [`CONTRIBUTING.md`](https://github.com/MneeuQ/Deed/blob/main/CONTRIBUTING.md).
