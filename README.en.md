@@ -1,6 +1,7 @@
 # Deed
 
 [![CI](https://github.com/MneeuQ/Deed/actions/workflows/deed.yml/badge.svg)](https://github.com/MneeuQ/Deed/actions/workflows/deed.yml)
+[![crates.io](https://img.shields.io/crates/v/deed-cli.svg)](https://crates.io/crates/deed-cli)
 
 **A contract gate for code that nobody has verified.**
 
@@ -37,6 +38,27 @@ levels:   proved > tested > assumed > unproven
 
 A function you tested yourself cannot outrank the unchecked function it calls. Trust propagates,
 so it can be summed, plotted, and diffed between commits.
+
+---
+
+## Install
+
+```bash
+cargo install deed-cli        # installs a binary named `deed`
+```
+
+Two crates ship to crates.io: `deed-macros` (the attribute macros) and `deed-cli` (the command).
+The package is `deed-cli` because the bare name `deed` was already taken on crates.io by an
+unrelated reserved entry; what you install and type is still `deed`.
+
+From source, if you prefer:
+
+```bash
+git clone https://github.com/MneeuQ/Deed
+cd Deed/p0 && cargo build --release      # → target/release/deed
+```
+
+Stable Rust, no runtime dependencies, no network access at run time.
 
 ---
 
@@ -233,7 +255,8 @@ needs fixing, not the code.
 
 ## Status
 
-`v0.1.0` — works end to end on this repository; not yet battle-tested elsewhere.
+`v0.1.3` — works end to end on this repository; installable with `cargo install deed-cli`;
+not yet battle-tested elsewhere.
 
 Deliberately not done, and not pretended otherwise: formal proof backend, `async fn` sampling,
 generic `impl<T>` instantiation, mutating methods (only top-level functions), sandboxed execution,

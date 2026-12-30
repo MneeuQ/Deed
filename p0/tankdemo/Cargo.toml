@@ -4,6 +4,7 @@ version = "0.1.1"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/MneeuQ/Deed"
+publish = false   # 示例 crate：只用来演示契约，不发布
 
 [dependencies]
 deed-macros = { path = "../deed-macros" }

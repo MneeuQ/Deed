@@ -93,8 +93,55 @@ fn gate_fail_with_waivers(args: &[String], recs: &[FnRec]) -> (bool, Vec<String>
     (!fails.is_empty(), waived)
 }
 
+/// `cargo install` 之后，人的第一个动作一定是敲这两个开关。
+///
+/// 不做的话它们会被当成子命令走过去读 Cargo.toml，报「没找到 [package] name」——
+/// 明明装成功了，看起来像装坏了。这种第一印象比缺功能贵得多。
+const USAGE: &str = "\
+deed —— 契约门禁：把「谁验过、谁没验」算成一个可比较的数
+
+用法：
+  deed [子命令] [选项]
+
+子命令（缺省 gate）：
+  gate    跑测试 + 跨函数信任传播 + 出门禁结论
+  scan    只扫描契约与调用图，不下结论
+  fuzz    按契约生成抽样测试 tests/deed_fuzz.rs
+  diff    只算本次改动波及的子图（配 --base）
+  doctor  环境与工程自检（换机器、换路径第一件事）
+  export  导出契约清单（--format md|json，给 AI 改代码前读）
+  mutate  用变异检验「契约到底有没有牙齿」
+
+常用选项：
+  --crate <dir>       目标 crate 目录（缺省 .）
+  --json              只输出 JSON，报告正文不上屏（脚本用）
+  --min <level>       门禁下限：proved | tested | assumed
+  --waive <file>      豁免台账（函数名 | 到期日 | 理由）
+  --samples <n>       每函数抽样次数（缺省 120000）
+  --time-budget <s>   按秒给预算，自动折算抽样数
+  --release           release 档也真查契约（默认只在 debug 断言里求值）
+
+  -h, --help          这份说明
+  -V, --version       版本号
+
+退出码：0 PASS ／ 1 FAIL（有未兑现的契约）／ 2 用法或环境错误
+";
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+
+    if args.iter().any(|a| a == "-h" || a == "--help") {
+        print!("{USAGE}");
+        return;
+    }
+    if args.iter().any(|a| a == "-V" || a == "--version") {
+        println!(
+            "deed {} — 契约门禁  {}",
+            env!("CARGO_PKG_VERSION"),
+            env!("CARGO_PKG_REPOSITORY")
+        );
+        return;
+    }
     let cmd = args
         .iter()
         .find(|a| !a.starts_with('-'))

@@ -41,6 +41,22 @@ Deed 补的是前面那一步：存量代码现在到底有多少契约、这些
 
 ---
 
+## 一·补、装一下
+
+```bash
+cargo install deed-cli        # 装出来的命令就叫 deed
+```
+
+```bash
+git clone https://github.com/MneeuQ/Deed
+cd Deed/p0 && cargo build --release      # → target/release/deed
+```
+
+包名叫 `deed-cli` 而不是 `deed`，是因为 `deed` 这个 crate 名在 crates.io 上已被别人占着；
+你装的和敲的都还是 `deed`。稳定版 Rust 即可，无运行时依赖，运行时也不联网。
+
+---
+
 ## 二、它现在是什么（不是设计稿，是本机跑得起来的东西）
 
 | 组件 | 在哪 | 干什么 |
