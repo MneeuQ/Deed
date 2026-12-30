@@ -1,0 +1,160 @@
+name: deed-trust
+
+# Deed 门禁的 CI 接法。三条 job 各自回答一个问题：
+#   1. gate      —— 现在这套代码的契约，兑现了没有？
+#   2. bite      —— 门禁还咬得住吗？（拿一个已知有 bug 的 crate 试，咬不住就是门禁坏了）
+#   3. trust     —— 这一版比上一版更可信还是更不可信？（PR 上贴信任表）
+#
+# 复制到你自己的仓库时，只需要改 crate 名和 python 脚本路径。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_HOME: ${{ github.workspace }}/.cargo
+
+jobs:
+  gate:
+    name: 契约门禁（10k 行基准 + 游戏数值）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: 构建 deed
+        run: cargo build --release --manifest-path p0/Cargo.toml --bin deed
+      # 之后所有命令都用这个绝对路径，别依赖 PATH
+      - name: 10k 行工程全量门禁（编号 1 的 job 就是这条：<30 秒硬指标）
+        run: |
+          DEED="$GITHUB_WORKSPACE/p0/target/release/deed"
+          start=$(date +%s)
+          "$DEED" gate --crate p0/bench10k --json > gate-bench10k.json
+          echo "bench10k 门禁耗时 $(( $(date +%s) - start ))s"
+          python3 - <<'PY'
+          import json
+          d = json.load(open("gate-bench10k.json"))
+          c = d["counts"]
+          print("proved", c["proved"], "tested", c["tested"],
+                "assumed", c["assumed"], "unproven", c["unproven"])
+          assert d["gate"] == "pass", "bench10k 门禁没过"
+          PY
+
+      # 这一版 tankdemo 的三个数值缺陷（K1/K2/K3）已经修进源码，所以期望从 FAIL 翻成 PASS。
+      # 但只判 gate=pass 不够：契约被编译期折叠掉时也算 PASS。所以额外钉两个数——
+      # tested 必须 > 0（真有契约跑过），unproven 必须 0（抽不到的不许蹭成 tested）。
+      - name: 游戏数值 crate（K1/K2/K3 已修进源码，这里是**必须绿**）
+        run: |
+          DEED="$GITHUB_WORKSPACE/p0/target/release/deed"
+          if ! "$DEED" gate --crate p0/tankdemo --json > gate-tankdemo.json; then
+            echo "::error::tankdemo 的三个数值缺陷早已修进源码，门禁却红了 —— 要么契约退化，要么抽样器抽不到了"
+            cat gate-tankdemo.json
+            exit 1
+          fi
+          python3 - <<'PY'
+          import json
+          d = json.load(open("gate-tankdemo.json"))
+          c = d["counts"]
+          print("proved", c["proved"], "tested", c["tested"],
+                "assumed", c["assumed"], "unproven", c["unproven"])
+          assert d["gate"] == "pass", "tankdemo 门禁没过"
+          assert c["tested"] > 0, "一条契约都没真跑过：契约被折叠了，这个 PASS 是假的"
+          assert c["unproven"] == 0, f"{c['unproven']} 个有契约的函数没被判过 —— 不许给沉默盖章"
+          PY
+
+      # 「门禁还咬得住吗」交给 demo：它是一条**故意写错**的实现，必须被抓。
+      # 用一版已知有 bug 的代码做正向自检，比断言自己永远绿更可信——绿也可能是没查。
+      - name: 门禁必须咬住故意写错的实现（p0/demo 必须红）
+        run: |
+          DEED="$GITHUB_WORKSPACE/p0/target/release/deed"
+          if "$DEED" gate --crate p0/demo; then
+            echo "::error::p0/demo 的实现是故意写错的，门禁却 PASS 了 —— 门禁失效"
+            exit 1
+          else
+            echo "门禁按预期咬住了故意写错的实现"
+          fi
+
+      - name: 门禁不许沉默（抽不到的函数必须判红，不许蹭成 tested）
+        run: |
+          DEED="$GITHUB_WORKSPACE/p0/target/release/deed"
+          if "$DEED" gate --crate p0/silence_guard; then
+            echo "::error::silence_guard 的参数是 &Path，抽样器射程外，门禁却 PASS 了 —— 它在给沉默盖章"
+            exit 1
+          else
+            echo "按预期判红：参数类型不支持抽样"
+          fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-report
+          path: |
+            gate-bench10k.json
+            gate-tankdemo.json
+
+  bite:
+    name: 门禁自检（还咬得住吗）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: 构建 deed
+        run: cargo build --release --manifest-path p0/Cargo.toml --bin deed
+
+      # 变异体存活 = 契约罩不住这行代码。存活必须为 0，否则这一版的可信度就是假的。
+      # 两个断言：survived==0（契约有牙齿）、killed>0（变异真跑过——否则 0 存活是空转出来的）。
+      - name: 变异归因（tankdemo）
+        run: |
+          DEED="$GITHUB_WORKSPACE/p0/target/release/deed"
+          # 有存活时 mutate 自己会 exit 1，这里先放过以便下面的断言把话说完
+          "$DEED" mutate --crate p0/tankdemo --max-per-fn 10 --budget 500 --json > mutate.json || true
+          python3 - <<'PY'
+          import json
+          d = json.load(open("mutate.json"))
+          s = d["summary"]
+          print(f"函数 {s['functions']} · 变异体 {s['mutants']} · 咬住 {s['killed']} ·"
+                f" 存活 {s['survived']} · 等价排除 {s['equivalent']}")
+          assert s["mutants"] > 0, "一个变异体都没生成：变异没跑起来"
+          assert s["killed"] > 0, "一个变异体都没咬住：变异没作用到契约上，这个 0 存活是假的"
+          assert s["survived"] == 0, f"{s['survived']} 个变异体存活：契约没有牙齿"
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mutate-report
+          path: mutate.json
+
+  trust:
+    name: 信任表（PR 上看得见）
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # 增量模式要跟 base 比，浅克隆不行
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: 构建 deed
+        run: cargo build --release --manifest-path p0/Cargo.toml --bin deed
+
+      - name: 生成信任表（只算本次 diff 波及的部分）
+        run: |
+          DEED="$GITHUB_WORKSPACE/p0/target/release/deed" \
+            python3 p0/deedreport.py \
+              --rust p0/tankdemo \
+              --js p0/js/game_pure.js \
+              --base "origin/${{ github.base_ref }}" \
+              --pr > trust.md
+          cat trust.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trust-table
+          path: trust.md

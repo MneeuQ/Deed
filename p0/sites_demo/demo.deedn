@@ -1,0 +1,10 @@
+# 台账自检用的最小 spec：两条规则刚好覆盖「聚合判定」与「点级判定」两类
+#
+# scale_no_round  无舍入模式的 setScale —— 任何一处都算缺陷（靠聚合 count 断言，只能全量判）
+# scale_any       全部 setScale 的小数位 —— 逐点判定（可增量：只审新增那几处）
+
+each scale_no_round : setScale\(\s*(\d+)\s*\)\s*;
+each scale_any      : setScale\(\s*(\d+)
+
+assert count(scale_no_round) == 0
+forall v in @scale_any : v <= 2

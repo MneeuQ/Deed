@@ -1,0 +1,14 @@
+// ---------------------------------------------------------------
+// hello_broken.deed —— 只有一处不同：实现打成了小写
+// 程序仍然"跑得通"，但契约不成立。这是 Deed 要抓的东西。
+// ---------------------------------------------------------------
+module hello_broken
+
+#[trust = tested]
+fn greet() -> str
+    ensures result == "Hello, world!"
+{ "hello world" }
+
+entry fn main() -> void
+    ensures true
+{ print(greet()) }

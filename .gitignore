@@ -1,0 +1,59 @@
+# Rust 构建产物（p0\target 有 142 MB，绝不能进仓库）
+target/
+**/target/
+Cargo.lock.bak
+
+# deedjs 运行时生成的驱动与临时文件
+.deedjs_harness.js
+.deedjs_mut.js
+.deedjs_*.js
+
+# 变异/等价判定的临时工程
+deed_eq*/
+deed_mutate_work/
+deed_diff_demo/
+
+# 编辑器与系统
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# 本地临时
+*.tmp
+*.log
+# 契约测试是生成物（bench 的 740 KB 别进仓库，CI 里 gate 现生成）
+p0/bench/tests/deed_fuzz.rs
+p0/bench10k/tests/deed_fuzz.rs
+p0/deed-cli/tests/deed_fuzz.rs
+p0/bench/Cargo.lock
+p0/silence_guard/tests/deed_fuzz.rs
+p0/silence_guard/Cargo.lock
+p0/demo_fixed/Cargo.lock
+p0/gamedemo/Cargo.lock
+p0/silence_guard/target/
+
+
+# deed fuzz 在错误的 cwd 下生成的垃圾目录（路径被当成 crate 目录）
+p0/deed-cli/lib.rs/
+p0/deed-cli/p0/
+p0/deed-cli/src/balance.rs/
+p0/deed-cli/src/tests/
+p0/deed-cli/tankdemo/
+p0/tests/
+
+# 所有 crate 的 deed_fuzz.rs 都是 gate 现生成的（以前有 4 个被误跟踪，每次 gate 就脏）
+p0/*/tests/deed_fuzz.rs
+
+# 私有审计产物，不入库
+p0/audit_java/
+
+# deedpy 运行时生成的驱动与变异工程（同一个坑，第三语种）
+.deedpy_harness.py
+.deedpy_mut.py
+.deedpy_*.py
+
+# 本地私有素材：不进仓库
+p0/*_fix/

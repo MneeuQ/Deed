@@ -1,0 +1,9 @@
+[package]
+name = "bench10k"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+deed-macros = { path = "../deed-macros" }
+
+[workspace]

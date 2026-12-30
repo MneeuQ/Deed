@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- 最小复现片段（修之前的样子，故意留缺陷）：给 run_gates 证明契约有牙——
+     同一份 spec 打在这份文件上必须 FAIL，三条都报，而不是"两边都过"。
+     与 tank_good.html 只差三处：rayHit 的 2.2*(e.s||1)、开火距离 34、没有贴身命中。 -->
+<html><body>
+<script>
+function makeEnemy(wx, wz, boss) {
+  const s = boss ? 1.12 : 0.88;
+  return { s };
+}
+function rayHit(tx, tz) {
+  if (Math.hypot(rx - dx * tt, rz - dz * tt) < 2.2 * (e.s || 1)) { bt = tt; best = e; }
+}
+function fire() {
+  const tip = hull.x + dx * 4.2, tipZ = hull.z + dz * 4.2;
+  const pointBlank = ENEMIES.find((e) => !e.dead && Math.hypot(e.x - hull.x, e.z - hull.z) < 3.4);
+}
+function updateEnemy(e, dt) {
+  if (d > 58) { e.dead = true; e.t = 9; return; }
+  if (e.cool <= 0 && d < 34) {
+    spawnShell(e.x + 4.2 * s * f, e.z + 0.35 * s, 0.8, ax, az, 7.4, true);
+  }
+}
+function updateShells(dt) {
+  if (Math.hypot(hull.x - s.x, hull.z - s.z) < 2.1) { s.dead = true; hurt(); }
+  else for (const q of SQUAD) if (!q.dead && Math.hypot(q.x - s.x, q.z - s.z) < 1.9) { s.dead = true; downSoldier(q); break; }
+  for (const e of ENEMIES) { if (!e.dead && Math.hypot(e.x - s.x, e.z - s.z) < 2.1) { hit = e; break; } }
+  for (const tb of targets) {
+    if (Math.hypot(tb.x - s.x, tb.z - s.z) < 1.7) { tb.dead = true; tb.t = 0; grantBuff(tb.x, tb.z); s.dead = true; }
+  }
+  if (!s.dead && s.life > 2.2) { s.dead = true; s.card.spring.p = 0.2; }
+}
+</script>
+</body></html>

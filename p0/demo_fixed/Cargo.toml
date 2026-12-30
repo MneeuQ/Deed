@@ -1,0 +1,11 @@
+[package]
+name = "demo_fixed"
+version = "0.1.0"
+edition = "2021"
+description = "与 demo 同一套契约，只把 median 的实现改对：门禁应当翻成 PASS"
+
+[dependencies]
+deed-macros = { path = "../deed-macros" }
+
+# 这几个 crate 不在 p0 工作区里，各自成包：不加这行 cargo 会以为它属于上层工作区而拒绝构建
+[workspace]

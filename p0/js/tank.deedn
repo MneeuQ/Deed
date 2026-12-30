@@ -1,0 +1,63 @@
+# tank.deedn —— 纸坦克游戏的源码契约（审的是游戏文件本身，不是镜像）
+#
+# 每条 `site` 用一条正则从 HTML 里**取出源码中真实那一处的数值**；
+# 每条 `assert` 只对取出来的数做算术判定。所以：
+#   1. 源码结构一变（函数改名、表达式重写）→ 命中 0 处 → 直接 FAIL，不会悄悄变空；
+#   2. 数值一改 → 关系不成立 → FAIL，并给出是哪条关系；
+#   3. 整个过程不执行游戏，不需要 document / window，MB 级的单文件 HTML 也能审。
+#
+# 用法：python deedjs.py sites --file <游戏文件> --spec js/tank.deedn
+#
+# K1 准星：rayHit 承诺的半径必须就是炮弹判定的半径（两边都不能跟体型走）
+# K2 射程：开火距离必须落在「弹能飞的距离 + 炮口前移」之内，两种体型都要成立
+# K3 贴脸：贴身直接命中必须存在，且与玩家那一侧的 3.4 对称、覆盖死区
+# R  回归：判定半径 / 炮口 / 靶子 / 步兵 / 远距销毁这些"不该动"的数
+
+site preview_radius    : Math\.hypot\(rx - dx \* tt, rz - dz \* tt\)\s*<\s*([0-9.]+)
+site hit_enemy_radius  : Math\.hypot\(e\.x - s\.x, e\.z - s\.z\)\s*<\s*([0-9.]+)
+site hit_player_radius : Math\.hypot\(hull\.x - s\.x, hull\.z - s\.z\)\s*<\s*([0-9.]+)
+
+site enemy_shell_v     : spawnShell\(e\.x \+ 4\.2 \* s \* f, e\.z \+ 0\.35 \* s, 0\.8, ax, az, ([0-9.]+), true\)
+site shell_life        : s\.life > ([0-9.]+)\) \{ s\.dead = true; s\.card\.spring\.p = 0\.2; \}
+site fire_distance     : if \(e\.cool <= 0 && d < ([0-9.]+)\)
+
+site muzzle_player     : const tip = hull\.x \+ dx \* ([0-9.]+)
+site muzzle_enemy      : spawnShell\(e\.x \+ ([0-9.]+) \* s \* f
+site point_blank_player: Math\.hypot\(e\.x - hull\.x, e\.z - hull\.z\) < ([0-9.]+)\)
+site point_blank_enemy : if \(d < ([0-9.]+)\) \{ hurt\(\); return; \}
+
+site size_normal       : const s = boss \? [0-9.]+ : ([0-9.]+);
+site size_boss         : const s = boss \? ([0-9.]+) :
+
+site buff_target_r     : Math\.hypot\(tb\.x - s\.x, tb\.z - s\.z\) < ([0-9.]+)
+site squad_hit_r       : Math\.hypot\(q\.x - s\.x, q\.z - s\.z\) < ([0-9.]+)
+site far_drop          : if \(d > ([0-9.]+)\) \{ e\.dead = true; e\.t = 9; return; \}
+
+# ---- 派生量（全部由上面取到的数算出来，没有一个是手写的） ----
+let reach               = enemy_shell_v * shell_life
+let edge_normal         = reach + muzzle_enemy * size_normal
+let edge_boss           = reach + muzzle_enemy * size_boss
+let dead_zone_normal    = muzzle_enemy * size_normal - hit_player_radius
+let dead_zone_boss      = muzzle_enemy * size_boss - hit_player_radius
+
+# ---- K1：准星承诺 = 炮弹判定 ----
+assert preview_radius == hit_enemy_radius                  // 红圈亮起的那一枪，必须真的能中
+assert hit_player_radius == hit_enemy_radius               // 敌我两侧用同一个判定半径
+
+# ---- K2：开火距离落在射程内 ----
+assert fire_distance <= edge_normal                        // s=0.88：弹能飞到才开火
+assert fire_distance <= edge_boss                          // s=1.12：同上
+assert enemy_shell_v == 7.4                                // 不是靠提弹速补射程
+assert shell_life == 2.2                                   // 不是靠延长弹寿命补射程
+
+# ---- K3：贴脸不是安全区 ----
+assert point_blank_enemy == point_blank_player             // 敌我贴脸规则对称
+assert point_blank_enemy >= dead_zone_normal               // 覆盖 s=0.88 的死区
+assert point_blank_enemy >= dead_zone_boss                 // 覆盖 s=1.12 的死区
+
+# ---- R：这些数不该被顺手改掉 ----
+assert muzzle_player == 4.2
+assert muzzle_enemy == muzzle_player
+assert buff_target_r == 1.7
+assert squad_hit_r == 1.9
+assert far_drop == 58

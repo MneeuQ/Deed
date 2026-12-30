@@ -1,0 +1,11 @@
+[package]
+name = "demo"
+version = "0.1.0"
+edition = "2021"
+description = "P0 示例 crate：一条正确契约 + 一条被写错的实现"
+
+[dependencies]
+deed-macros = { path = "../deed-macros" }
+
+# 这几个 crate 不在 p0 工作区里，各自成包：不加这行 cargo 会以为它属于上层工作区而拒绝构建
+[workspace]

@@ -1,0 +1,7 @@
+# 跨文件配对（agree）的夹具：接口承诺的页大小 vs DAO 真正取的条数
+#
+# 这类断裂编译得过、单测各测各的也过——只有把两处放在一起看才暴露。
+# 两个目录：agree/bad 两侧不一致（必须 FAIL），agree/ok 两侧一致（必须 PASS）。
+each page_write : pageSize\s*=\s*(\d+)
+each page_read  : limit\s*=\s*(\d+)
+agree page_write page_read

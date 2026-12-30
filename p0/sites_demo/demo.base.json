@@ -1,0 +1,16 @@
+{
+ "version": 1,
+ "spec": "demo.deedn",
+ "spec_sha1": "2b331377a1997de2",
+ "generated": "2026-12-26T15:22:47",
+ "points": {
+  "scale_no_round": [
+   "788ec9569359f1fe"
+  ],
+  "scale_any": [
+   "5760529831b1cff8",
+   "7543f1afd45ecea7",
+   "f214da6172cf063d"
+  ]
+ }
+}

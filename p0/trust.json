@@ -1,0 +1,279 @@
+{
+  "layers": [
+    {
+      "name": "tankdemo (Rust)",
+      "counts": {
+        "proved": 0,
+        "tested": 10,
+        "assumed": 0,
+        "unproven": 3
+      },
+      "coverage": 100.0,
+      "functions": [
+        {
+          "name": "k1_preview_is_sound",
+          "module": "balance",
+          "lang": "rust",
+          "file": "src/balance.rs",
+          "line": 35,
+          "public": true,
+          "requires": 2,
+          "ensures": 1,
+          "status": "unproven",
+          "reason": "违约：后置条件"
+        },
+        {
+          "name": "k1_preview_is_sound_fixed",
+          "module": "balance",
+          "lang": "rust",
+          "file": "src/balance.rs",
+          "line": 50,
+          "public": true,
+          "requires": 2,
+          "ensures": 1,
+          "status": "tested",
+          "reason": "抽样未违约"
+        },
+        {
+          "name": "k2_shell_reach",
+          "module": "balance",
+          "lang": "rust",
+          "file": "src/balance.rs",
+          "line": 65,
+          "public": true,
+          "requires": 2,
+          "ensures": 1,
+          "status": "tested",
+          "reason": "抽样未违约"
+        },
+        {
+          "name": "k2_fire_range_is_covered",
+          "module": "balance",
+          "lang": "rust",
+          "file": "src/balance.rs",
+          "line": 75,
+          "public": true,
+          "requires": 2,
+          "ensures": 1,
+          "status": "unproven",
+          "reason": "违约：后置条件"
+        },
+        {
+          "name": "k2_fire_range_is_covered_fixed",
+          "module": "balance",
+          "lang": "rust",
+          "file": "src/balance.rs",
+          "line": 89,
+          "public": true,
+          "requires": 2,
+          "ensures": 1,
+          "status": "tested",
+          "reason": "抽样未违约"
+        },
+        {
+          "name": "k3_point_blank_gap",
+          "module": "balance",
+          "lang": "rust",
+          "file": "src/balance.rs",
+          "line": 113,
+          "public": true,
+          "requires": 4,
+          "ensures": 1,
+          "status": "unproven",
+          "reason": "违约：后置条件"
+        },
+        {
+          "name": "k3_point_blank_gap_fixed",
+          "module": "balance",
+          "lang": "rust",
+          "file": "src/balance.rs",
+          "line": 130,
+          "public": true,
+          "requires": 4,
+          "ensures": 1,
+          "status": "tested",
+          "reason": "抽样未违约"
+        },
+        {
+          "name": "ray_hit_distance",
+          "module": "tankdemo",
+          "lang": "rust",
+          "file": "src/lib.rs",
+          "line": 23,
+          "public": true,
+          "requires": 1,
+          "ensures": 3,
+          "status": "tested",
+          "reason": "抽样未违约"
+        },
+        {
+          "name": "cooldown_after",
+          "module": "tankdemo",
+          "lang": "rust",
+          "file": "src/lib.rs",
+          "line": 47,
+          "public": true,
+          "requires": 3,
+          "ensures": 3,
+          "status": "tested",
+          "reason": "抽样未违约"
+        },
+        {
+          "name": "lead_x",
+          "module": "tankdemo",
+          "lang": "rust",
+          "file": "src/lib.rs",
+          "line": 72,
+          "public": true,
+          "requires": 4,
+          "ensures": 3,
+          "status": "tested",
+          "reason": "抽样未违约"
+        },
+        {
+          "name": "spawn_gap",
+          "module": "tankdemo",
+          "lang": "rust",
+          "file": "src/lib.rs",
+          "line": 83,
+          "public": true,
+          "requires": 1,
+          "ensures": 2,
+          "status": "tested",
+          "reason": "抽样未违约"
+        },
+        {
+          "name": "hp_after",
+          "module": "tankdemo",
+          "lang": "rust",
+          "file": "src/lib.rs",
+          "line": 89,
+          "public": true,
+          "requires": 1,
+          "ensures": 1,
+          "status": "tested",
+          "reason": "抽样未违约"
+        },
+        {
+          "name": "walk_mult",
+          "module": "tankdemo",
+          "lang": "rust",
+          "file": "src/lib.rs",
+          "line": 100,
+          "public": true,
+          "requires": 2,
+          "ensures": 2,
+          "status": "tested",
+          "reason": "抽样未违约"
+        }
+      ]
+    },
+    {
+      "name": "game_pure.js (JS)",
+      "counts": {
+        "proved": 0,
+        "tested": 4,
+        "assumed": 3,
+        "unproven": 0
+      },
+      "coverage": 57.1,
+      "functions": [
+        {
+          "name": "bbox",
+          "module": "game_pure.js",
+          "lang": "js",
+          "file": "game_pure.js",
+          "line": 7,
+          "public": true,
+          "requires": 1,
+          "ensures": 4,
+          "status": "tested",
+          "reason": "20000 次抽样未违约"
+        },
+        {
+          "name": "spanAt",
+          "module": "game_pure.js",
+          "lang": "js",
+          "file": "game_pure.js",
+          "line": 19,
+          "public": true,
+          "requires": 1,
+          "ensures": 3,
+          "status": "tested",
+          "reason": "20000 次抽样未违约"
+        },
+        {
+          "name": "mix",
+          "module": "game_pure.js",
+          "lang": "js",
+          "file": "game_pure.js",
+          "line": 35,
+          "public": true,
+          "requires": 0,
+          "ensures": 4,
+          "status": "tested",
+          "reason": "20000 次抽样未违约"
+        },
+        {
+          "name": "shade",
+          "module": "game_pure.js",
+          "lang": "js",
+          "file": "game_pure.js",
+          "line": 44,
+          "public": true,
+          "requires": 0,
+          "ensures": 2,
+          "status": "tested",
+          "reason": "20000 次抽样未违约"
+        },
+        {
+          "name": "toHex",
+          "module": "game_pure.js",
+          "lang": "js",
+          "file": "game_pure.js",
+          "line": 48,
+          "public": true,
+          "requires": 0,
+          "ensures": 0,
+          "status": "assumed",
+          "reason": "无契约"
+        },
+        {
+          "name": "toRGB",
+          "module": "game_pure.js",
+          "lang": "js",
+          "file": "game_pure.js",
+          "line": 53,
+          "public": true,
+          "requires": 0,
+          "ensures": 0,
+          "status": "assumed",
+          "reason": "无契约"
+        },
+        {
+          "name": "softLight",
+          "module": "game_pure.js",
+          "lang": "js",
+          "file": "game_pure.js",
+          "line": 59,
+          "public": true,
+          "requires": 0,
+          "ensures": 0,
+          "status": "assumed",
+          "reason": "无契约"
+        }
+      ]
+    }
+  ],
+  "total": {
+    "functions": 20,
+    "coverage": 85.0,
+    "counts": {
+      "proved": 0,
+      "tested": 14,
+      "assumed": 3,
+      "unproven": 3
+    }
+  },
+  "gate": "fail"
+}

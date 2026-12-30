@@ -1,0 +1,12 @@
+[package]
+name = "gamedemo"
+version = "0.1.0"
+edition = "2021"
+description = "像游戏代码的小 crate：整数网格坐标 + 一个埋好的 bug + 一条太松的契约"
+
+[dependencies]
+deed-macros = { path = "../deed-macros" }
+
+
+# 这几个 crate 不在 p0 工作区里，各自成包：不加这行 cargo 会以为它属于上层工作区而拒绝构建
+[workspace]

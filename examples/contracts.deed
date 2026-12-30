@@ -1,0 +1,35 @@
+// ---------------------------------------------------------------
+// contracts.deed —— 第二个最小样例：契约能抓住「看起来对」的实现
+// 平均数是错的，中位数才是对的。人眼难辨，模型更常犯。
+// 顺便演示信任格沿调用链衰减：bucket 自己全过，仍被拖下水。
+// ---------------------------------------------------------------
+module contracts
+
+#[trust = tested]
+fn clamp(x: i32, lo: i32, hi: i32) -> i32
+    requires lo <= hi
+    ensures lo <= result
+    ensures result <= hi
+    ensures result == x if lo <= x and x <= hi else true
+{ lo if x < lo else (hi if x > hi else x) }
+
+// 故意写错：用平均数冒充中位数
+#[trust = tested]
+fn median(a: i32, b: i32, c: i32) -> i32
+    requires true
+    ensures result >= min(a, b, c)
+    ensures result <= max(a, b, c)
+    ensures result == a or result == b or result == c
+{ (a + b + c) // 3 }
+
+// 调用方：自己的契约很弱，抽样全过，但依赖链上有失败
+#[trust = tested]
+fn bucket(a: i32, b: i32, c: i32) -> i32
+    requires true
+    ensures result >= min(a, b, c)
+{ median(a, b, c) }
+
+// 只有规格没有实现：合法程序，等级 unproven，可直接挡发布
+fn quartile(a: i32, b: i32, c: i32) -> i32
+    ensures result >= min(a, b, c)
+    ensures result <= max(a, b, c)

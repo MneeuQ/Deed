@@ -1,0 +1,1 @@
+{"version":1,"waivers":[{"rule":"scale_no_round","file":"b/Refund.java","match":"setScale(2)","reason":"历史遗留，排期 12-31 前修","until":"2027-06-30"}]}

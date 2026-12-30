@@ -1,0 +1,15 @@
+// ---------------------------------------------------------------
+// hello.deed —— Deed 的最小程序
+// 一条契约，一行实现，一个入口。print 不改，规则不变。
+// ---------------------------------------------------------------
+module hello
+
+#[trust = tested]
+fn greet() -> str
+    ensures result == "Hello, world!"
+    ensures len(result) == 13
+{ "Hello, world!" }
+
+entry fn main() -> void
+    ensures true
+{ print(greet()) }
