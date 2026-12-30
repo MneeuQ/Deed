@@ -291,6 +291,11 @@ Self-verification, if you want more than the 30-second check above: `p0/run_gate
 (Linux, 11 checks, ~35 s) or `p0/run_gates.ps1 -Quick` (Windows, 19 checks, ~2 min). Both are all-green
 today, and include checks that *must* stay red.
 
+Where the numbers come from: `docs/ENGINEERING.md` is the engineering log — every measured figure
+with its date, the three shapes of false green this tool was built to expose (including the ones it
+found in itself), and the sampling traps behind each whitelist entry. It is Chinese only, like the
+report text.
+
 ## License
 
 MIT OR Apache-2.0, at your option.
