@@ -1,9 +1,13 @@
 # Deed
 
+[![CI](https://github.com/MneeuQ/Deed/actions/workflows/deed.yml/badge.svg)](https://github.com/MneeuQ/Deed/actions/workflows/deed.yml)
+
 **A contract gate for code that nobody has verified.**
 
 Deed answers one question your test suite cannot: *how trustworthy is this function right now* — and
 turns the answer into a number that a CI job can gate on.
+
+![deed gate: a failing crate, then a passing one](docs/demo.gif)
 
 No new language. No new build system. No `.deed` source files. Contracts live on your existing
 functions, in your existing syntax.

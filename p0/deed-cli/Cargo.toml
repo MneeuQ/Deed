@@ -1,6 +1,6 @@
 [package]
 name = "deed-cli"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Deed 命令行：扫描契约、生成模糊测试、跑信任门禁"
 license = "MIT OR Apache-2.0"

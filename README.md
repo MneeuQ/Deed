@@ -1,9 +1,13 @@
 # Deed（契）—— 把「这段代码现在可信到什么程度」算成一个数
 
+[![CI](https://github.com/MneeuQ/Deed/actions/workflows/deed.yml/badge.svg)](https://github.com/MneeuQ/Deed/actions/workflows/deed.yml)
+
 > **Deed** /diːd/：契据、文书；同时也是"行为、事迹"。一个词指着两半——**契约**（规定什么算做对了的那份文书）与**行为**（可丢弃、可替换的实现）。
 > 中文名：**契**。
 >
 > **English README:** [`README.en.md`](README.en.md)（一页版，面向英文读者）
+
+![deed gate：一个写错的 crate 判红，修好后判绿](docs/demo.gif)
 
 **它是干什么的，一句话**：不换语言、不换构建系统，给现有 Rust / JS 函数挂上可执行的契约，
 然后有一个门禁回答四个问题——**这个函数守约吗？守约的检查有牙齿吗？一个坏函数会不会传染给调用者？这次改动值不值得签？**

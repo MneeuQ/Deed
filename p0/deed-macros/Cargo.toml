@@ -1,6 +1,6 @@
 [package]
 name = "deed-macros"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 description = "Deed 的契约属性宏：把 requires/ensures 变成 debug_assert（release 零成本）"
 license = "MIT OR Apache-2.0"
