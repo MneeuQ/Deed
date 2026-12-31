@@ -141,6 +141,14 @@ printf '%-4s %-16s %s\n' "$([ "${head:-x}" = "${j:-y}" ] && echo OK || echo BAD)
 [ "${head:-x}" = "${j:-y}" ] || bad "可达口径两套判定（表头 ${head:-?} / JSON ${j:-?}）"
 rm -rf "$probe"
 
+# ---- smoke：把自己当成陌生人走一遍（装的是本地二进制，快） -------------------
+# 为什么放在这里：上面每一项都在「我们自己家」里跑——自家 workspace、自家 path 依赖、
+# 自家编好的 target/。陌生人拿到的是 crates.io 上的包和空目录，坏的往往正是这条缝。
+# 这条闸有过战功：mutate 在自带 `[workspace]` 的 crate 上跑不起来，只能靠它撞出来。
+smoke_out=$(./smoke.sh 2>&1); smoke_code=$?
+printf '%-4s %-16s %s\n' "$([ "$smoke_code" -eq 0 ] && echo OK || echo BAD)" smoke "$([ "$smoke_code" -eq 0 ] && echo "$(printf '%s' "$smoke_out" | grep -oE '整程 [0-9]+ s')" || echo '陌生人路线断了')"
+[ "$smoke_code" -eq 0 ] || { bad "smoke：陌生人从零到结论这条路断了"; printf '%s\n' "$smoke_out" | grep -E '^(FAIL|   )' | head -8; }
+
 total=$(( $(date +%s) - start ))
 echo ""
 echo "总耗时 ${total}s"

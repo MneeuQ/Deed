@@ -576,8 +576,17 @@ pub(crate) fn copy_crate(base: &Path, work: &Path) -> std::io::Result<()> {
         rewritten.push_str(line);
         rewritten.push('\n');
     }
-    // 让它成为独立 workspace，避免被父级 workspace 认领
-    rewritten.push_str("\n[workspace]\n");
+    // 让它成为独立 workspace，避免被父级 workspace 认领。
+    //
+    // 但源 crate 自己可能已经带了一行（`p0/demo` 就有：它不在 p0 工作区里，必须自带）。
+    // 无脑再追加一次会让副本出现两个 `[workspace]`，TOML 报 duplicate key，
+    // 症状是「基线构建都跑不起来」——很容易被当成环境问题，而不是我们自己写坏了。
+    if !rewritten
+        .lines()
+        .any(|l| l.trim().trim_start_matches("# ").starts_with("[workspace"))
+    {
+        rewritten.push_str("\n[workspace]\n");
+    }
     fs::write(work.join("Cargo.toml"), rewritten)?;
 
     copy_dir(&base.join("src"), &work.join("src"))?;
