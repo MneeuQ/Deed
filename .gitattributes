@@ -1,0 +1,17 @@
+# 行尾口径：源码与 golden 一律 LF，任何平台检出都相同。
+#
+# 为什么必须有：golden 是逐字比对的基准，`include_str!` 读的是工作树里的字节。
+# 如果 Windows 检出成 CRLF、Linux 是 LF，同一份代码在两处就会判出不同结果——
+# 这正是这套工具反对的那种「换个机器就变绿」。
+* text=auto eol=lf
+*.rs text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.txt text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.yml text eol=lf
+*.golden text eol=lf
+p0/deed-cli/tests/golden/** text eol=lf

@@ -164,9 +164,15 @@ pub fn collect(dir: &Path) -> Vec<FnRec> {
             }
             _ => {
                 r.unreach = Some(if o.is_empty() {
-                    "实例方法：带 self 却不在 impl 块里（trait 默认实现？），推不出类型名".to_string()
+                    crate::i18n::line(
+                        "实例方法：带 self 却不在 impl 块里（trait 默认实现？），推不出类型名".to_string(),
+                        "instance method: takes self but is not inside an impl block (trait default impl?), cannot infer the type name".to_string(),
+                    )
                 } else {
-                    format!("实例方法：类型 {o} 没有可用的构造入口（无参 new()/default()，或参数全在射程内的 new()），抽样器造不出实例")
+                    crate::i18n::line(
+                        format!("实例方法：类型 {o} 没有可用的构造入口（无参 new()/default()，或参数全在射程内的 new()），抽样器造不出实例"),
+                        format!("instance method: type {o} has no usable constructor (no-arg new()/default(), or a new() whose parameters are all in range); the sampler cannot build an instance"),
+                    )
                 });
             }
         }
@@ -363,7 +369,10 @@ fn parse_fn(path: &Path, lines: &[&str], start: usize, owner: Option<String>) ->
                     skip_naked = true;
                 }
                 skip = Some(if reason.is_empty() {
-                    "作者声明不抽样（没写理由）".to_string()
+                    crate::i18n::line(
+                        "作者声明不抽样（没写理由）".to_string(),
+                        "author declared it unsampleable (no reason given)".to_string(),
+                    )
                 } else {
                     reason
                 });
@@ -399,9 +408,15 @@ fn parse_fn(path: &Path, lines: &[&str], start: usize, owner: Option<String>) ->
     //   unsafe fn                —— 生成的测试不在 unsafe 块里，调它编译不过
     let has_self = sig_has_self(head);
     let unreach = if head.contains("async fn") {
-        Some("async fn：门禁没有异步运行时，调不动".to_string())
+        Some(crate::i18n::line(
+            "async fn：门禁没有异步运行时，调不动".to_string(),
+            "async fn: the gate has no async runtime, cannot call it".to_string(),
+        ))
     } else if head.contains("unsafe fn") {
-        Some("unsafe fn：生成的测试不在 unsafe 块里，调它编译不过".to_string())
+        Some(crate::i18n::line(
+            "unsafe fn：生成的测试不在 unsafe 块里，调它编译不过".to_string(),
+            "unsafe fn: the generated test is not inside an unsafe block; calling it will not compile".to_string(),
+        ))
     } else {
         None
     };

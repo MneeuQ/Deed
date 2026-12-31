@@ -37,7 +37,13 @@ fn mark_unreach(recs: &mut [FnRec], fail: bool) {
             // 无条件覆盖：`run_tests` 会把所有没跑的函数都记成「参数类型不支持抽样」，
             // 而 `&self` / async / unsafe 的参数类型可能完全正常——不覆盖就会把真原因埋掉。
             r.reason = if r.has_contract() {
-                format!("抽不到：{why}")
+                if deed_cli::i18n::is_en() {
+                    format!("unreachable: {why}")
+                } else {
+                    format!("抽不到：{why}")
+                }
+            } else if deed_cli::i18n::is_en() {
+                format!("unreachable (no contract): {why}")
             } else {
                 format!("抽不到（未写契约）：{why}")
             };
@@ -61,20 +67,38 @@ fn gate_fail_with_waivers(args: &[String], recs: &[FnRec]) -> (bool, Vec<String>
         }
     };
     if ws.is_empty() {
-        println!("WAIVE: 清单里没有任何条目（{path}），按无豁免处理");
+        if deed_cli::i18n::is_en() {
+            println!("WAIVE: the list has no entries ({path}); treating as no waivers");
+        } else {
+            println!("{}", deed_cli::i18n::line(
+                format!("WAIVE: 清单里没有任何条目（{path}），按无豁免处理"),
+                format!("WAIVE: ledger has no entries ({path}); treating as no waivers"),
+            ));
+        }
     }
     let (fails, waived) = cli::split_fails(recs, &mut ws);
     if !waived.is_empty() {
-        println!(
-            "WAIVED: {} 处违约已认领，不计入门禁：{}",
-            waived.len(),
-            waived.join(", ")
-        );
+        if deed_cli::i18n::is_en() {
+            println!(
+                "WAIVED: {} violation(s) claimed and excluded from the gate: {}",
+                waived.len(),
+                waived.join(", ")
+            );
+        } else {
+            println!("{}", deed_cli::i18n::line(
+                format!("WAIVED: {} 处违约已认领，不计入门禁：{}", waived.len(), waived.join(", ")),
+                format!("WAIVED: {} violations claimed, not counted in the gate: {}", waived.len(), waived.join(", ")),
+            ));
+        }
     }
     // 两条「账要对得上」的提示：到期不生效、没用到的条目点名。
     // 少了它们，豁免清单就会变成一张只增不减的废纸。
     for w in ws.iter().filter(|w| w.expired) {
-        println!("NOTE 豁免 `{}` 已到期，本次不生效（该还了）", w.name);
+        if deed_cli::i18n::is_en() {
+            println!("NOTE waiver `{}` has expired and does not apply this run (time to pay up)", w.name);
+        } else {
+            println!("NOTE 豁免 `{}` 已到期，本次不生效（该还了）", w.name);
+        }
     }
     let stale: Vec<&str> = ws
         .iter()
@@ -82,13 +106,24 @@ fn gate_fail_with_waivers(args: &[String], recs: &[FnRec]) -> (bool, Vec<String>
         .map(|w| w.name.as_str())
         .collect();
     if !stale.is_empty() {
-        println!(
-            "NOTE 以下豁免没命中任何违约——可能已修好，建议删掉：{}",
-            stale.join(", ")
-        );
+        if deed_cli::i18n::is_en() {
+            println!(
+                "NOTE these waivers matched no violation — probably fixed, consider deleting: {}",
+                stale.join(", ")
+            );
+        } else {
+            println!(
+                "NOTE 以下豁免没命中任何违约——可能已修好，建议删掉：{}",
+                stale.join(", ")
+            );
+        }
     }
     if !fails.is_empty() {
-        println!("GATE 失败项：{}", fails.join(", "));
+        if deed_cli::i18n::is_en() {
+            println!("GATE failures: {}", fails.join(", "));
+        } else {
+            println!("GATE 失败项：{}", fails.join(", "));
+        }
     }
     (!fails.is_empty(), waived)
 }
@@ -120,6 +155,7 @@ deed —— 契约门禁：把「谁验过、谁没验」算成一个可比较�
   --samples <n>       每函数抽样次数（缺省 120000）
   --time-budget <s>   按秒给预算，自动折算抽样数
   --release           release 档也真查契约（默认只在 debug 断言里求值）
+  --lang <zh|en>      报告语言（也可用 DEED_LANG，缺省 zh）
 
   -h, --help          这份说明
   -V, --version       版本号
@@ -127,19 +163,66 @@ deed —— 契约门禁：把「谁验过、谁没验」算成一个可比较�
 退出码：0 PASS ／ 1 FAIL（有未兑现的契约）／ 2 用法或环境错误
 ";
 
+const USAGE_EN: &str = "\
+deed — contract gate: turns \"who verified what\" into a number a CI job can gate on
+
+Usage:
+  deed [subcommand] [options]
+
+Subcommands (default: gate):
+  gate    run tests + cross-function trust propagation + print the gate verdict
+  scan    scan contracts and the call graph only, no verdict
+  fuzz    generate sampling tests (tests/deed_fuzz.rs) from the contracts
+  diff    only the subgraph touched by the current change (with --base)
+  doctor  environment and project self-check (first thing to run on a new machine)
+  export  export the contract list (--format md|json) to feed an AI before editing
+  mutate  check whether the contracts actually have teeth
+
+Common options:
+  --crate <dir>       target crate directory (default .)
+  --json              print JSON only, no human report (for scripts; always English)
+  --min <level>       gate floor: proved | tested | assumed
+  --waive <file>      waiver ledger (function name | due date | reason)
+  --samples <n>       samples per function (default 120000)
+  --time-budget <s>   give a per-second budget instead, converted into sample count
+  --release           evaluate contracts in release too (by default only debug asserts)
+  --lang <zh|en>      report language (also DEED_LANG; default zh)
+
+  -h, --help          this text
+  -V, --version       version
+
+Exit codes: 0 PASS / 1 FAIL (a contract was not honored) / 2 usage or environment error
+";
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
 
+    // 语言要在任何输出之前定下来：`--help` / `--version` 自己也是要翻译的输出。
+    // `--json` 强制英文（machine = true）：机器接口不能随机器语言变。
+    let machine = args.iter().any(|a| a == "--json");
+    let lang_arg = cli::arg_value(&args, "--lang");
+    if let Err(e) = deed_cli::i18n::init(lang_arg.as_deref(), machine) {
+        eprintln!("{e}");
+        std::process::exit(2);
+    }
+
     if args.iter().any(|a| a == "-h" || a == "--help") {
-        print!("{USAGE}");
+        print!("{}", deed_cli::i18n::t(USAGE, USAGE_EN));
         return;
     }
     if args.iter().any(|a| a == "-V" || a == "--version") {
-        println!(
-            "deed {} — 契约门禁  {}",
-            env!("CARGO_PKG_VERSION"),
-            env!("CARGO_PKG_REPOSITORY")
-        );
+        if deed_cli::i18n::is_en() {
+            println!(
+                "deed {} — contract gate  {}",
+                env!("CARGO_PKG_VERSION"),
+                env!("CARGO_PKG_REPOSITORY")
+            );
+        } else {
+            println!("{}", deed_cli::i18n::line(
+                format!("deed {} — 契约门禁  {}", env!("CARGO_PKG_VERSION"), env!("CARGO_PKG_REPOSITORY")),
+                format!("deed {} — contract gate  {}", env!("CARGO_PKG_VERSION"), env!("CARGO_PKG_REPOSITORY")),
+            ));
+        }
         return;
     }
     let cmd = args
@@ -169,10 +252,10 @@ fn main() {
     let crate_name = match cli::read_crate_name(&dir) {
         Some(n) => n,
         None => {
-            eprintln!(
-                "deed: {} 里没找到 Cargo.toml 的 [package] name",
-                dir.display()
-            );
+            eprintln!("{}", deed_cli::i18n::line(
+                format!("deed: {} 里没找到 Cargo.toml 的 [package] name", dir.display()),
+                format!("deed: no [package] name in Cargo.toml under {}", dir.display()),
+            ));
             std::process::exit(2);
         }
     };
@@ -181,7 +264,10 @@ fn main() {
     let mut recs = scan::collect(&dir);
     let scan_ms = t0.elapsed().as_millis();
     if recs.is_empty() {
-        println!("deed: {} 里没有找到任何函数", dir.display());
+        println!("{}", deed_cli::i18n::line(
+            format!("deed: {} 里没有找到任何函数", dir.display()),
+            format!("deed: no functions found in {}", dir.display()),
+        ));
         return;
     }
 
@@ -240,7 +326,10 @@ fn main() {
         }
         "fuzz" => {
             let n = write_fuzz(&dir, &crate_name, &recs, samples);
-            println!("deed: 已生成 {} 个函数的模糊测试 -> tests/deed_fuzz.rs", n);
+            println!("{}", deed_cli::i18n::line(
+                format!("deed: 已生成 {} 个函数的模糊测试 -> tests/deed_fuzz.rs", n),
+                format!("deed: generated fuzz tests for {} functions -> tests/deed_fuzz.rs", n),
+            ));
             for r in recs.iter_mut() {
                 r.status = Status::Assumed;
             }
@@ -252,9 +341,10 @@ fn main() {
                 .filter(|r| r.unreach.is_some() && r.has_contract())
                 .count();
             if unreach_n > 0 {
-                println!(
-                    "deed: {unreach_n} 个函数抽不到（其中 {unreach_c} 个写了契约，门禁会判红）"
-                );
+                println!("{}", deed_cli::i18n::line(
+                    format!("deed: {unreach_n} 个函数抽不到（其中 {unreach_c} 个写了契约，门禁会判红）"),
+                    format!("deed: {unreach_n} functions cannot be sampled ({unreach_c} of them carry contracts; the gate will fail)"),
+                ));
             }
             report::table(&crate_name, &dir, &recs, scan_ms, None);
         }
@@ -262,7 +352,7 @@ fn main() {
             // 门禁自己保证「测试存在且是最新的」：以前靠人先跑 `deed fuzz`，
             // 没人跑就只剩一个空 cargo test，全员被冤枉成 tested。
             write_fuzz(&dir, &crate_name, &recs, samples);
-            run_tests(&dir, &mut recs, release);
+            run_tests(&dir, &mut recs, release, json);
             graph::propagate(&mut recs);
             mark_unreach(&mut recs, true);
             let (fail, waived) = gate_fail_with_waivers(&args, &recs);
@@ -273,16 +363,31 @@ fn main() {
                 report::table_ex(&crate_name, &dir, &recs, scan_ms, None, &waived);
                 // 每条 `tested` 背后的证据是「每函数抽了多少次」。300 次的通过和
                 // 8000 次的通过不是一回事，但报表上都写 tested，看的人无从分辨。
-                println!("证据强度：每个契约函数 {samples} 次抽样（--min-samples 可对它设底）");
+                if deed_cli::i18n::is_en() {
+                    println!(
+                        "evidence strength: {samples} samples per contract function (--min-samples sets a floor)"
+                    );
+                } else {
+                    println!("{}", deed_cli::i18n::line(
+                        format!("证据强度：每个契约函数 {samples} 次抽样（--min-samples 可对它设底）"),
+                        format!("evidence strength: {samples} samples per contracted function (--min-samples sets a floor)"),
+                    ));
+                }
             }
             // --min-samples：给「证据够不够」设底。和 --min 的区别是：
             // --min 管结论等级（这函数算不算可信），--min-samples 管这个等级是怎么来的。
             if let Some(floor) = min_samples {
                 if (samples as u64) < floor {
                     policy_fail = true;
-                    println!("POLICY: FAIL（每函数只抽了 {samples} 次，低于要求的 {floor} 次）");
+                    println!("{}", deed_cli::i18n::line(
+                        format!("POLICY: FAIL（每函数只抽了 {samples} 次，低于要求的 {floor} 次）"),
+                        format!("POLICY: FAIL (only {samples} samples per function, below the required {floor})"),
+                    ));
                 } else {
-                    println!("POLICY: PASS（证据强度 {samples} 次/函数，要求 >= {floor}）");
+                    println!("{}", deed_cli::i18n::line(
+                        format!("POLICY: PASS（证据强度 {samples} 次/函数，要求 >= {floor}）"),
+                        format!("POLICY: PASS ({samples} samples per function, required >= {floor})"),
+                    ));
                 }
             }
             if let Some(p) = &md {
@@ -301,15 +406,27 @@ fn main() {
                     .filter(|(_, s)| s.rank() < floor.rank())
                     .collect();
                 if low.is_empty() {
-                    println!("POLICY: PASS（全部函数 >= {}）", floor.name());
+                    println!("{}", deed_cli::i18n::line(
+                        format!("POLICY: PASS（全部函数 >= {}）", floor.name()),
+                        format!("POLICY: PASS (all functions >= {})", floor.name()),
+                    ));
                 } else {
                     policy_fail = true;
-                    println!("POLICY: FAIL（{} 个函数低于 {}）", low.len(), floor.name());
+                    println!("{}", deed_cli::i18n::line(
+                        format!("POLICY: FAIL（{} 个函数低于 {}）", low.len(), floor.name()),
+                        format!("POLICY: FAIL ({} functions below {})", low.len(), floor.name()),
+                    ));
                     for (n, s) in low.iter().take(12) {
-                        println!("  `{n}` 只有 {}", s.name());
+                        println!("{}", deed_cli::i18n::line(
+                            format!("  `{n}` 只有 {}", s.name()),
+                            format!("  `{n}` is only {}", s.name()),
+                        ));
                     }
                     if low.len() > 12 {
-                        println!("  ……另有 {} 个", low.len() - 12);
+                        println!("{}", deed_cli::i18n::line(
+                            format!("  ……另有 {} 个", low.len() - 12),
+                            format!("  …and {} more", low.len() - 12),
+                        ));
                     }
                 }
             }
@@ -321,7 +438,10 @@ fn main() {
                 .map(|r| r.name.as_str())
                 .collect();
             if !naked.is_empty() {
-                println!("BACKDOOR: {} 处 `#[deed(skip)]` 没写理由：{}", naked.len(), naked.join(", "));
+                println!("{}", deed_cli::i18n::line(
+                    format!("BACKDOOR: {} 处 `#[deed(skip)]` 没写理由：{}", naked.len(), naked.join(", ")),
+                    format!("BACKDOOR: {} `#[deed(skip)]` without a reason: {}", naked.len(), naked.join(", ")),
+                ));
             }
             std::process::exit(if fail || policy_fail { 1 } else { 0 });
         }
@@ -329,9 +449,12 @@ fn main() {
             let changed = match git_changed(&dir, &base) {
                 Some(c) => c,
                 None => {
-                    eprintln!("deed: git diff 失败（不是 git 仓库，或 --base 不存在），改用全量门禁。");
+                    eprintln!("{}", deed_cli::i18n::line(
+                        "deed: git diff 失败（不是 git 仓库，或 --base 不存在），改用全量门禁。".to_string(),
+                        "deed: git diff failed (not a git repo, or --base missing); falling back to a full gate.".to_string(),
+                    ));
                     write_fuzz(&dir, &crate_name, &recs, samples);
-                    run_tests(&dir, &mut recs, release);
+                    run_tests(&dir, &mut recs, release, json);
                     graph::propagate(&mut recs);
                     mark_unreach(&mut recs, true);
                     let (fail, waived) = gate_fail_with_waivers(&args, &recs);
@@ -352,7 +475,7 @@ fn main() {
             let skipped = recs.len() - affected.len();
 
             write_fuzz(&dir, &crate_name, &recs, samples);
-            run_tests(&dir, &mut recs, release);
+            run_tests(&dir, &mut recs, release, json);
             graph::propagate(&mut recs);
             mark_unreach(&mut recs, true);
             let affected_recs: Vec<FnRec> = recs
@@ -381,7 +504,10 @@ fn main() {
                     &waived,
                 );
                 if debt > 0 {
-                    println!("  注意：改动面之外还有 {debt} 个未兑现契约（存量债务，不计入本次门禁）");
+                    println!("{}", deed_cli::i18n::line(
+                        format!("  注意：改动面之外还有 {debt} 个未兑现契约（存量债务，不计入本次门禁）"),
+                        format!("  note: {debt} unfulfilled contracts outside the changed area (existing debt, not counted in this gate)"),
+                    ));
                     println!();
                 }
             }
@@ -403,7 +529,10 @@ fn main() {
             let only = cli::arg_value(&args, "--only");
             let reports = mutate::run(&dir, max_per_fn, budget, samples, only);
             if reports.is_empty() {
-                eprintln!("deed mutate: 没有产出结论（基线没过或没有可测函数），门禁不通过。");
+                eprintln!("{}", deed_cli::i18n::line(
+                    "deed mutate: 没有产出结论（基线没过或没有可测函数），门禁不通过。".to_string(),
+                    "deed mutate: produced no verdict (baseline failed, or nothing testable); the gate does not pass.".to_string(),
+                ));
                 std::process::exit(2);
             }
             // `--json` 时 stdout 只留一份机器可读的 JSON，人类报告不打印——
@@ -422,7 +551,10 @@ fn main() {
             std::process::exit(if bad { 1 } else { 0 });
         }
         other => {
-            eprintln!("deed: 未知命令 `{other}`。可用: scan | fuzz | gate | diff");
+            eprintln!("{}", deed_cli::i18n::line(
+                format!("deed: 未知命令 `{other}`。可用: scan | fuzz | gate | diff"),
+                format!("deed: unknown command `{other}`. Available: scan | fuzz | gate | diff"),
+            ));
             std::process::exit(2);
         }
     }
@@ -443,28 +575,41 @@ fn write_or_check(path: &str, text: &str, check: bool) -> bool {
     if check {
         match std::fs::read_to_string(path) {
             Ok(old) if old == text => {
-                println!("deed: {path} 与代码一致");
+                println!("{}", deed_cli::i18n::line(
+                    format!("deed: {path} 与代码一致"),
+                    format!("deed: {path} matches the code"),
+                ));
                 true
             }
             Ok(_) => {
-                eprintln!(
-                    "deed: {path} 与代码不一致（内容漂移），重新生成一次覆盖它"
-                );
+                eprintln!("{}", deed_cli::i18n::line(
+                    format!("deed: {path} 与代码不一致（内容漂移），重新生成一次覆盖它"),
+                    format!("deed: {path} is out of sync with the code; regenerate once to overwrite it"),
+                ));
                 false
             }
             Err(_) => {
-                eprintln!("deed: {path} 不存在，先跑一次不带 --check 的生成");
+                eprintln!("{}", deed_cli::i18n::line(
+                    format!("deed: {path} 不存在，先跑一次不带 --check 的生成"),
+                    format!("deed: {path} does not exist; run generation once without --check"),
+                ));
                 false
             }
         }
     } else {
         match std::fs::write(path, text) {
             Ok(_) => {
-                println!("deed: -> {path}（{} 行）", text.lines().count());
+                println!("{}", deed_cli::i18n::line(
+                    format!("deed: -> {path}（{} 行）", text.lines().count()),
+                    format!("deed: -> {path} ({} lines)", text.lines().count()),
+                ));
                 true
             }
             Err(e) => {
-                eprintln!("deed: 写不了 {path}（{e}）");
+                eprintln!("{}", deed_cli::i18n::line(
+                    format!("deed: 写不了 {path}（{e}）"),
+                    format!("deed: cannot write {path} ({e})"),
+                ));
                 false
             }
         }
@@ -475,7 +620,10 @@ fn write_or_check(path: &str, text: &str, check: bool) -> bool {
 /// 它们各自都能让门禁「跑得不对但看起来正常」，比报错更难查。
 fn doctor(dir: &Path) -> bool {
     let mut bad = false;
-    println!("DEED DOCTOR —— 环境与工程自检");
+    println!("{}", deed_cli::i18n::line(
+        "DEED DOCTOR —— 环境与工程自检".to_string(),
+        "DEED DOCTOR —— environment and project self-check".to_string(),
+    ));
     println!("{}", "-".repeat(72));
 
     // 1. cargo 能不能跑（最常见：PATH 里没有 Rust 的 bin）
@@ -486,7 +634,10 @@ fn doctor(dir: &Path) -> bool {
         }
         _ => {
             bad = true;
-            println!("  [FAIL] 跑不了 cargo —— 把 Rust 的 bin 目录放进 PATH");
+            println!("{}", deed_cli::i18n::line(
+                "  [FAIL] 跑不了 cargo —— 把 Rust 的 bin 目录放进 PATH".to_string(),
+                "  [FAIL] cannot run cargo —— put Rust's bin directory on PATH".to_string(),
+            ));
         }
     }
 
@@ -495,10 +646,10 @@ fn doctor(dir: &Path) -> bool {
         Some(n) => println!("  [OK]   crate: {n}  ({})", dir.display()),
         None => {
             bad = true;
-            println!(
-                "  [FAIL] {} 下没有 Cargo.toml 的 [package] name —— 这不是一个 crate 目录",
-                dir.display()
-            );
+            println!("{}", deed_cli::i18n::line(
+                format!("  [FAIL] {} 下没有 Cargo.toml 的 [package] name —— 这不是一个 crate 目录", dir.display()),
+                format!("  [FAIL] no [package] name in Cargo.toml under {} —— this is not a crate directory", dir.display()),
+            ));
         }
     }
 
@@ -508,10 +659,16 @@ fn doctor(dir: &Path) -> bool {
         .map(|s| s.contains("deed-macros") || s.contains("deed_macros"))
         .unwrap_or(false);
     if has_macros {
-        println!("  [OK]   依赖里有 deed-macros");
+        println!("{}", deed_cli::i18n::line(
+            "  [OK]   依赖里有 deed-macros".to_string(),
+            "  [OK]   deed-macros is a dependency".to_string(),
+        ));
     } else {
         bad = true;
-        println!("  [FAIL] Cargo.toml 里没有 deed-macros —— `#[contract]` 根本编译不过");
+        println!("{}", deed_cli::i18n::line(
+            "  [FAIL] Cargo.toml 里没有 deed-macros —— `#[contract]` 根本编译不过".to_string(),
+            "  [FAIL] no deed-macros in Cargo.toml —— `#[contract]` will not compile at all".to_string(),
+        ));
     }
 
     // 4. 契约测试是生成物：没有也能跑（gate 会现生成），过旧才是问题
@@ -521,12 +678,15 @@ fn doctor(dir: &Path) -> bool {
             let probes = std::fs::read_to_string(&t)
                 .map(|s| s.matches("fn probe_").count())
                 .unwrap_or(0);
-            println!(
-                "  [OK]   tests/deed_fuzz.rs 存在：{probes} 个探针 / {} 字节（gate 每次重写）",
-                m.len()
-            );
+            println!("{}", deed_cli::i18n::line(
+                format!("  [OK]   tests/deed_fuzz.rs 存在：{probes} 个探针 / {} 字节（gate 每次重写）", m.len()),
+                format!("  [OK]   tests/deed_fuzz.rs exists: {probes} probes / {} bytes (rewritten by every gate)", m.len()),
+            ));
         }
-        Err(_) => println!("  [NOTE] tests/deed_fuzz.rs 还没生成 —— 第一次 `deed gate` 会自动写"),
+        Err(_) => println!("{}", deed_cli::i18n::line(
+            "  [NOTE] tests/deed_fuzz.rs 还没生成 —— 第一次 `deed gate` 会自动写".to_string(),
+            "  [NOTE] tests/deed_fuzz.rs not generated yet —— the first `deed gate` writes it".to_string(),
+        )),
     }
 
     // 5. 增量门禁（--base）要靠 git；不是仓库就只能退化成全量
@@ -535,8 +695,14 @@ fn doctor(dir: &Path) -> bool {
         .current_dir(dir)
         .output()
     {
-        Ok(o) if o.status.success() => println!("  [OK]   是 git 工作区（`deed diff --base` 可用）"),
-        _ => println!("  [NOTE] 不在 git 工作区：`deed diff` 会退化成全量门禁"),
+        Ok(o) if o.status.success() => println!("{}", deed_cli::i18n::line(
+            "  [OK]   是 git 工作区（`deed diff --base` 可用）".to_string(),
+            "  [OK]   inside a git work tree (`deed diff --base` available)".to_string(),
+        )),
+        _ => println!("{}", deed_cli::i18n::line(
+            "  [NOTE] 不在 git 工作区：`deed diff` 会退化成全量门禁".to_string(),
+            "  [NOTE] not a git work tree: `deed diff` degrades to a full gate".to_string(),
+        )),
     }
 
     // 6. 抽样射程：有多少函数真能被观测到。这个数字决定门禁的含金量，
@@ -544,26 +710,38 @@ fn doctor(dir: &Path) -> bool {
     let recs = scan::collect(dir);
     let contract = recs.iter().filter(|r| r.has_contract()).count();
     let covered = recs.iter().filter(|r| fuzz::covers(r)).count();
-    println!(
-        "  [OK]   函数 {} 个，带契约 {contract} 个，真正能被抽样 {covered} 个",
-        recs.len()
-    );
+    println!("{}", deed_cli::i18n::line(
+        format!("  [OK]   函数 {} 个，带契约 {contract} 个，真正能被抽样 {covered} 个", recs.len()),
+        format!("  [OK]   {} functions, {contract} contracted, {covered} actually samplable", recs.len()),
+    ));
     if covered == 0 && contract > 0 {
         bad = true;
-        println!("  [FAIL] 有契约但一个都抽不到 —— 门禁会全部算 unproven，先查参数类型");
+        println!("{}", deed_cli::i18n::line(
+            "  [FAIL] 有契约但一个都抽不到 —— 门禁会全部算 unproven，先查参数类型".to_string(),
+            "  [FAIL] contracts exist but none is samplable —— all will count as unproven; check parameter types first".to_string(),
+        ));
     }
 
     // 7b. 后门：`#[deed(skip)]` 没写理由。它不 FAIL（作者有权关抽样），
     //     但要让接手的人一眼看见有几处是自己人关掉的，而不是「抽样怎么没跑到这」。
     let naked: Vec<&str> = recs.iter().filter(|r| r.skip_naked).map(|r| r.name.as_str()).collect();
     if naked.is_empty() {
-        println!("  [OK]   没有没写理由的 #[deed(skip)]");
+        println!("{}", deed_cli::i18n::line(
+            "  [OK]   没有没写理由的 #[deed(skip)]".to_string(),
+            "  [OK]   no #[deed(skip)] without a reason".to_string(),
+        ));
     } else {
-        println!("  [NOTE] {} 处 #[deed(skip)] 没写理由：{}", naked.len(), naked.join(", "));
+        println!("{}", deed_cli::i18n::line(
+            format!("  [NOTE] {} 处 #[deed(skip)] 没写理由：{}", naked.len(), naked.join(", ")),
+            format!("  [NOTE] {} #[deed(skip)] without a reason: {}", naked.len(), naked.join(", ")),
+        ));
     }
 
     // 7. 最容易忘的一条：契约只在 debug 断言里求值
-    println!("  [NOTE] 契约断言只在 debug_assertions 下求值；release 构建里它们被折叠掉");
+    println!("{}", deed_cli::i18n::line(
+        "  [NOTE] 契约断言只在 debug_assertions 下求值；release 构建里它们被折叠掉".to_string(),
+        "  [NOTE] contract assertions only evaluate under debug_assertions; release builds fold them away".to_string(),
+    ));
 
     println!("{}", "-".repeat(72));
     println!("{}", if bad { "DOCTOR: FAIL" } else { "DOCTOR: OK" });
@@ -597,14 +775,21 @@ fn calibrate(dir: &Path, name: &str, recs: &[FnRec], secs: u64, cap: usize) -> u
         cap
     };
     let want = want.clamp(probe, cap);
-    println!(
-        "deed: 时间预算 {secs}s，实测 {:.3}ms/次 × {n} 个契约函数 ⇒ 每函数 {want} 次抽样",
-        per * 1000.0
-    );
+    println!("{}", deed_cli::i18n::line(
+        format!("deed: 时间预算 {secs}s，实测 {:.3}ms/次 × {n} 个契约函数 ⇒ 每函数 {want} 次抽样", per * 1000.0),
+        format!("deed: time budget {secs}s, measured {:.3}ms per call × {n} contracted functions ⇒ {want} samples per function", per * 1000.0),
+    ));
     want
 }
 
-fn run_tests(dir: &Path, recs: &mut [FnRec], release: bool) -> String {
+fn run_tests(dir: &Path, recs: &mut [FnRec], release: bool, machine: bool) -> String {
+    // `--json` 的 stdout 必须从第一个字节起就是 JSON。违约明细 / 反例留档是给人看的，
+    // 所以机器模式一律走 stderr——照旧可见，但不再污染管道。
+    macro_rules! say {
+        ($($arg:tt)*) => {
+            if machine { eprintln!($($arg)*) } else { println!($($arg)*) }
+        };
+    }
     let mut cmd = Command::new("cargo");
     // --nocapture 是为了拿到 `deed fuzz done:` 这行证据：它是「抽样真跑过」的唯一凭据。
     //
@@ -614,6 +799,9 @@ fn run_tests(dir: &Path, recs: &mut [FnRec], release: bool) -> String {
     // 表现是「源码刚更新、二进制还是旧的」时第一次跑必假红，第二次才好。
     // 契约测试全在 tests/ 里，`--tests` 正好覆盖它们，也不去动 bin，坑就没了。
     cmd.args(["test", "--quiet", "--tests"]);
+    // 把语言传给被测 crate 的契约宏：宏生成的违约消息在运行时读 DEED_LANG，
+    // 不传的话 `--lang en` 只翻了报告、没翻「哪条子句违约」那一行。
+    cmd.env("DEED_LANG", if deed_cli::i18n::is_en() { "en" } else { "zh" });
     if release {
         // release 下 `debug_assert!` 全被剥掉，契约一条都不会查。要让它们真的求值，
         // 宏那边认的是 DEED_FORCE_CHECK（编译期 option_env!），所以这里注入给 cargo 子进程。
@@ -631,7 +819,10 @@ fn run_tests(dir: &Path, recs: &mut [FnRec], release: bool) -> String {
             (o.status.success(), s)
         }
         Err(e) => {
-            eprintln!("deed: 无法执行 cargo（请确认 cargo 在 PATH 上，或用 DEED_CARGO_BIN 指向工具链目录）：{e}");
+            eprintln!("{}", deed_cli::i18n::line(
+                format!("deed: 无法执行 cargo（请确认 cargo 在 PATH 上，或用 DEED_CARGO_BIN 指向工具链目录）：{e}"),
+                format!("deed: cannot execute cargo (make sure cargo is on PATH, or point DEED_CARGO_BIN at the toolchain dir): {e}"),
+            ));
             std::process::exit(2);
         }
     };
@@ -640,7 +831,10 @@ fn run_tests(dir: &Path, recs: &mut [FnRec], release: bool) -> String {
         .any(|l| l.contains("running ") && l.contains(" test"));
     if !ok_run && !ran {
         println!("{}", output.lines().take(25).collect::<Vec<_>>().join("\n"));
-        eprintln!("deed: 测试没跑起来（编译失败？），门禁无法判定。");
+        eprintln!("{}", deed_cli::i18n::line(
+            "deed: 测试没跑起来（编译失败？），门禁无法判定。".to_string(),
+            "deed: the tests did not run (compile error?), so the gate cannot decide.".to_string(),
+        ));
         std::process::exit(2);
     }
 
@@ -662,43 +856,52 @@ fn run_tests(dir: &Path, recs: &mut [FnRec], release: bool) -> String {
     let sampled = sampled_n > 0;
     if !sampled && recs.iter().any(|r| fuzz::covers(r)) {
         println!("{}", output.lines().take(25).collect::<Vec<_>>().join("\n"));
-        eprintln!(
-            "deed: 契约模糊测试没跑或抽样数为 0（tests/deed_fuzz.rs 缺失/过期/被覆盖），\
-             门禁无法判定。先跑 `deed gate`（会自动生成）或 `deed fuzz`。"
-        );
+        eprintln!("{}", deed_cli::i18n::line(
+            "deed: 契约模糊测试没跑或抽样数为 0（tests/deed_fuzz.rs 缺失/过期/被覆盖），门禁无法判定。先跑 `deed gate`（会自动生成）或 `deed fuzz`。".to_string(),
+            "deed: the contract fuzz tests did not run, or sampled 0 times (tests/deed_fuzz.rs missing / stale / overwritten); the gate cannot decide. Run `deed gate` (it regenerates) or `deed fuzz` first.".to_string(),
+        ));
         std::process::exit(2);
     }
 
     for r in recs.iter_mut() {
         if !r.has_contract() {
             r.status = Status::Assumed;
-            r.reason = "没有契约".into();
+            r.reason = deed_cli::i18n::t("没有契约", "no contract").into();
             continue;
         }
         let post = format!("postcondition failed in {}", r.name);
         let pre = format!("precondition failed in {}", r.name);
         if output.contains(&post) {
             r.status = Status::Unproven;
-            r.reason = "违约：后置条件".into();
+            r.reason = deed_cli::i18n::t("违约：后置条件", "violated: postcondition").into();
         } else if output.contains(&pre) {
             r.status = Status::Unproven;
-            r.reason = "违约：前置条件".into();
+            r.reason = deed_cli::i18n::t("违约：前置条件", "violated: precondition").into();
         } else if fuzz::covers(r) {
             r.status = Status::Tested;
-            r.reason = "抽样未违约".into();
+            r.reason = deed_cli::i18n::t("抽样未违约", "sampled, no violation").into();
         } else if let Some(why) = &r.skip {
             // 作者自己声明了「别抽我」：这既不是测过，也不该算违约，
             // 记成 someone-said-so 的 assumed，理由写清楚，别冒充证据。
             r.status = Status::Assumed;
-            r.reason = format!("声明不抽样：{why}");
+            r.reason = if deed_cli::i18n::is_en() {
+                format!("declared unsampleable: {why}")
+            } else {
+                format!("声明不抽样：{why}")
+            };
         } else if fuzz::effectful(&r.body) {
             // 会改世界的函数不抽：随机参数下它是在动手，不是在作答。
             r.status = Status::Unproven;
-            r.reason = "有副作用（写盘/起进程），不抽样".into();
+            r.reason = deed_cli::i18n::t(
+                "有副作用（写盘/起进程），不抽样",
+                "side effects (writes disk / spawns process), not sampled",
+            )
+            .into();
         } else {
             // 参数类型不在抽样器射程内：没被测过，不许说「未违约」。
             r.status = Status::Unproven;
-            r.reason = "参数类型不支持抽样".into();
+            r.reason =
+                deed_cli::i18n::t("参数类型不支持抽样", "parameter type outside the sampler's range").into();
         }
     }
     // 把「哪条子句违约」和「哪组参数踩的」原样带出来。埋在 cargo test 的海量输出里
@@ -706,7 +909,7 @@ fn run_tests(dir: &Path, recs: &mut [FnRec], release: bool) -> String {
     // 才看得到是哪条契约、哪组输入。
     let detail: Vec<&str> = output
         .lines()
-        .filter(|l| l.contains(" 的 ensures#") || l.contains("precondition failed in"))
+        .filter(|l| l.contains("ensures#") || l.contains("precondition failed in"))
         .take(8)
         .collect();
     let witnesses: Vec<&str> = output
@@ -716,18 +919,24 @@ fn run_tests(dir: &Path, recs: &mut [FnRec], release: bool) -> String {
         .collect();
     if !detail.is_empty() || !witnesses.is_empty() {
         if !detail.is_empty() {
-            println!("违约明细（子句原文）：");
+            say!("{}", deed_cli::i18n::t("违约明细（子句原文）：", "violations (verbatim clauses):"));
             for l in detail {
-                println!("  {}", l.trim());
+                say!("  {}", l.trim());
             }
         }
         if !witnesses.is_empty() {
-            println!("反例留档（照着这组参数就能复现）：");
+            say!(
+                "{}",
+                deed_cli::i18n::t(
+                    "反例留档（照着这组参数就能复现）：",
+                    "counterexamples (replay these exact arguments to reproduce):"
+                )
+            );
             for l in witnesses {
-                println!("  {}", l.trim());
+                say!("  {}", l.trim());
             }
         }
-        println!();
+        say!();
     }
     output
 }

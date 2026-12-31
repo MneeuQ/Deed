@@ -7,6 +7,7 @@ pub mod cli;
 pub mod equivalent;
 pub mod fuzz;
 pub mod graph;
+pub mod i18n;
 pub mod mutate;
 pub mod report;
 pub mod scan;

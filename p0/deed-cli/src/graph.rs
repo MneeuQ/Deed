@@ -60,11 +60,17 @@ pub fn propagate(recs: &mut [FnRec]) {
         let eff = Status::from_rank(rank[i]);
         let reason = if rank[i] < r.status.rank() {
             match lowest_path(recs, &rank, &r.name) {
-                Some(p) => format!("依赖衰减: {}", p.join(" → ")),
-                None => "依赖衰减".to_string(),
+                Some(p) => {
+                    if crate::i18n::is_en() {
+                        format!("dependency decay: {}", p.join(" → "))
+                    } else {
+                        format!("依赖衰减: {}", p.join(" → "))
+                    }
+                }
+                None => crate::i18n::t("依赖衰减", "dependency decay").to_string(),
             }
         } else if !r.has_contract() {
-            "无契约（视为 assumed）".to_string()
+            crate::i18n::t("无契约（视为 assumed）", "no contract (counted as assumed)").to_string()
         } else {
             r.reason.clone() // 保留 run_tests 写入的结论（违约 / 抽样未违约）
         };

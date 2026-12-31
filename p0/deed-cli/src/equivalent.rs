@@ -33,7 +33,7 @@ pub fn is_equivalent(orig: &Path, mutant_work: &Path, crate_name: &str, f: &FnRe
     let mut2 = std::env::temp_dir().join("deed_eq_mut2");
     let _ = fs::remove_dir_all(&mut2);
     if let Err(e) = crate::mutate::copy_crate(mutant_work, &mut2) {
-        dbg_why(&format!("copy_crate 失败：{e}"));
+        dbg_why(&format!("copy_crate failed: {e}"));
         return None;
     }
     let toml = fs::read_to_string(mut2.join("Cargo.toml")).ok()?;
@@ -41,7 +41,7 @@ pub fn is_equivalent(orig: &Path, mutant_work: &Path, crate_name: &str, f: &FnRe
     let to = format!("name = \"{crate_name}_mut\"");
     if !toml.contains(&from) {
         dbg_why(&format!(
-            "变异版 Cargo.toml 里找不到 `{from}`；前几行：{}",
+            "mutant Cargo.toml does not contain `{from}`; first lines: {}",
             toml.lines().take(3).collect::<Vec<_>>().join(" / ")
         ));
         return None;
@@ -125,7 +125,7 @@ pub fn is_equivalent(orig: &Path, mutant_work: &Path, crate_name: &str, f: &FnRe
     {
         Ok(o) => o,
         Err(e) => {
-            dbg_why(&format!("起不了 cargo：{e}"));
+            dbg_why(&format!("cannot start cargo: {e}"));
             return None;
         }
     };
@@ -138,7 +138,11 @@ pub fn is_equivalent(orig: &Path, mutant_work: &Path, crate_name: &str, f: &FnRe
         Some(false)
     } else {
         if std::env::var("DEED_EQ_DEBUG").is_ok() {
-            eprintln!("[eq-debug] 差分工程没跑通：{}\n{}", root.display(), text.lines().take(12).collect::<Vec<_>>().join("\n"));
+            eprintln!(
+        "[eq-debug] differential project did not run: {}\n{}",
+        root.display(),
+        text.lines().take(12).collect::<Vec<_>>().join("\n")
+    );
         }
         None // 编译失败等：不敢下结论
     }

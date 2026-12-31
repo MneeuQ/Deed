@@ -1,0 +1,85 @@
+
+TRUST REPORT (P1 / Rust)   deed-cli
+77 个函数 · 扫描 <N> ms · 可达 44/77 · proved 0 / tested 0 / assumed 77 / unproven 0
+--------------------------------------------------------------------------------------
+  assumed  · pub ancestors         契约 0需/2诺   src/graph.rs:139   
+  assumed  · pub ancestors_with    契约 0需/2诺   src/graph.rs:149   
+  assumed  · pub arg_value         契约 0需/2诺   src/cli.rs:17   
+  assumed  ·     calibrate         契约 0需/0诺   src/main.rs:576   无契约（视为 assumed）
+  assumed  ·     cargo_fuzz        契约 0需/0诺   src/mutate.rs:473   无契约（视为 assumed）
+  assumed  ·     cargo_test        契约 0需/0诺   src/mutate.rs:461   无契约（视为 assumed）
+  assumed  · pub collect           契约 0需/4诺   src/scan.rs:115   
+  assumed  ·     contract_kills    契约 0需/0诺   src/mutate.rs:32   抽不到（未写契约）：实例方法：类型 Report 没有可用的构造入口（无参 new()/default()，或参数全在射程内的 new()），抽样器造不出实例
+  assumed  ·     copy_crate        契约 0需/0诺   src/mutate.rs:507   无契约（视为 assumed）
+  assumed  ·     copy_dir          契约 0需/0诺   src/mutate.rs:541   无契约（视为 assumed）
+  assumed  · pub counts            契约 0需/2诺   src/graph.rs:185   
+  assumed  · pub covers            契约 0需/3诺   src/fuzz.rs:26   
+  assumed  · pub days_from_civil   契约 0需/0诺   src/cli.rs:93   无契约（视为 assumed）
+  assumed  ·     dbg_why           契约 0需/0诺   src/equivalent.rs:15   无契约（视为 assumed）
+  assumed  ·     dead_clauses      契约 0需/0诺   src/mutate.rs:37   抽不到（未写契约）：实例方法：类型 Report 没有可用的构造入口（无参 new()/default()，或参数全在射程内的 new()），抽样器造不出实例
+  assumed  ·     decls_for         契约 0需/0诺   src/fuzz.rs:204   无契约（视为 assumed）
+  assumed  ·     doctor            契约 0需/0诺   src/main.rs:476   无契约（视为 assumed）
+  assumed  · pub effectful         契约 0需/2诺   src/fuzz.rs:90   
+  assumed  ·     emit_md           契约 0需/0诺   src/main.rs:435   无契约（视为 assumed）
+  assumed  · pub esc               契约 0需/4诺   src/report.rs:262   
+  assumed  · pub export_json       契约 0需/0诺   src/report.rs:51   无契约（视为 assumed）
+  assumed  · pub export_md         契约 0需/0诺   src/report.rs:27   无契约（视为 assumed）
+  assumed  · pub from_name         契约 0需/0诺   src/scan.rs:34   无契约（视为 assumed）
+  assumed  · pub from_rank         契约 0需/0诺   src/scan.rs:25   无契约（视为 assumed）
+  assumed  ·     gate_fail_with_waivers契约 0需/0诺   src/main.rs:52   无契约（视为 assumed）
+  assumed  · pub generate          契约 0需/2诺   src/fuzz.rs:346   
+  assumed  ·     git_changed       契约 0需/0诺   src/main.rs:738   无契约（视为 assumed）
+  assumed  · pub has_contract      契约 0需/0诺   src/scan.rs:99   抽不到（未写契约）：实例方法：类型 FnRec 没有可用的构造入口（无参 new()/default()，或参数全在射程内的 new()），抽样器造不出实例
+  assumed  ·     impl_owners       契约 0需/0诺   src/scan.rs:199   无契约（视为 assumed）
+  assumed  ·     impl_type_name    契约 0需/0诺   src/scan.rs:225   无契约（视为 assumed）
+  assumed  · pub index             契约 0需/2诺   src/graph.rs:13   
+  assumed  · pub is_equivalent     契约 0需/0诺   src/equivalent.rs:23   无契约（视为 assumed）
+  assumed  · pub is_fn_start       契约 0需/2诺   src/scan.rs:312   
+  assumed  · pub json              契约 0需/0诺   src/mutate.rs:641   无契约（视为 assumed）
+  assumed  · pub json              契约 0需/0诺   src/report.rs:205   无契约（视为 assumed）
+  assumed  · pub literal_spans     契约 0需/3诺   src/mutate.rs:67   
+  assumed  · pub load_waivers      契约 0需/0诺   src/cli.rs:161   无契约（视为 assumed）
+  assumed  ·     lowest_path       契约 0需/0诺   src/graph.rs:82   无契约（视为 assumed）
+  assumed  ·     main              契约 0需/0诺   src/main.rs:130   无契约（视为 assumed）
+  assumed  ·     mark_unreach      契约 0需/0诺   src/main.rs:34   无契约（视为 assumed）
+  assumed  · pub markdown          契约 0需/0诺   src/report.rs:76   无契约（视为 assumed）
+  assumed  · pub name              契约 0需/0诺   src/scan.rs:42   抽不到（未写契约）：实例方法：类型 Status 没有可用的构造入口（无参 new()/default()，或参数全在射程内的 new()），抽样器造不出实例
+  assumed  ·     needs_clone       契约 0需/0诺   src/fuzz.rs:199   无契约（视为 assumed）
+  assumed  · pub negate_at         契约 1需/1诺   src/mutate.rs:113   
+  assumed  · pub norm_ty           契约 0需/2诺   src/fuzz.rs:140   
+  assumed  ·     parse_file        契约 0需/0诺   src/scan.rs:246   无契约（视为 assumed）
+  assumed  ·     parse_fn          契约 0需/0诺   src/scan.rs:331   无契约（视为 assumed）
+  assumed  · pub parse_mask        契约 0需/2诺   src/mutate.rs:137   
+  assumed  · pub parse_waivers     契约 0需/0诺   src/cli.rs:123   无契约（视为 assumed）
+  assumed  · pub parse_ymd         契约 0需/0诺   src/cli.rs:105   无契约（视为 assumed）
+  assumed  · pub print             契约 0需/0诺   src/mutate.rs:561   无契约（视为 assumed）
+  assumed  · pub propagate         契约 0需/2诺   src/graph.rs:33   
+  assumed  · pub public_failures   契约 0需/2诺   src/graph.rs:169   
+  assumed  · pub rank              契约 0需/0诺   src/scan.rs:17   抽不到（未写契约）：实例方法：类型 Status 没有可用的构造入口（无参 new()/default()，或参数全在射程内的 new()），抽样器造不出实例
+  assumed  · pub reach_reason      契约 0需/0诺   src/fuzz.rs:50   无契约（视为 assumed）
+  assumed  ·     reach_split       契约 0需/0诺   src/report.rs:109   无契约（视为 assumed）
+  assumed  · pub read_crate_name   契约 0需/1诺   src/cli.rs:26   
+  assumed  ·     read_crate_name   契约 0需/0诺   src/mutate.rs:447   无契约（视为 assumed）
+  assumed  · pub rel               契约 0需/2诺   src/report.rs:14   
+  assumed  · pub reverse           契约 0需/2诺   src/graph.rs:124   
+  assumed  · pub run               契约 0需/0诺   src/mutate.rs:165   无契约（视为 assumed）
+  assumed  ·     run_tests         契约 0需/0诺   src/main.rs:607   无契约（视为 assumed）
+  assumed  · pub same_file         契约 0需/2诺   src/cli.rs:54   
+  assumed  · pub sampleable        契约 0需/4诺   src/fuzz.rs:156   
+  assumed  · pub sampleable_rec    契约 0需/2诺   src/fuzz.rs:40   
+  assumed  ·     sig_has_self      契约 0需/0诺   src/scan.rs:320   无契约（视为 assumed）
+  assumed  · pub split_fails       契约 0需/0诺   src/cli.rs:169   无契约（视为 assumed）
+  assumed  · pub table             契约 0需/0诺   src/report.rs:114   无契约（视为 assumed）
+  assumed  · pub table_ex          契约 0需/0诺   src/report.rs:122   无契约（视为 assumed）
+  assumed  · pub today_days        契约 0需/0诺   src/cli.rs:116   无契约（视为 assumed）
+  assumed  ·     unproven_clauses  契约 0需/0诺   src/mutate.rs:50   抽不到（未写契约）：实例方法：类型 Report 没有可用的构造入口（无参 new()/default()，或参数全在射程内的 new()），抽样器造不出实例
+  assumed  · pub verdict_fail      契约 0需/1诺   src/cli.rs:41   
+  assumed  ·     walk              契约 0需/0诺   src/scan.rs:177   无契约（视为 assumed）
+  assumed  ·     without_string_literals契约 0需/0诺   src/fuzz.rs:112   无契约（视为 assumed）
+  assumed  · pub witness_names     契约 0需/2诺   src/mutate.rs:491   
+  assumed  ·     write_fuzz        契约 0需/0诺   src/main.rs:775   无契约（视为 assumed）
+  assumed  ·     write_or_check    契约 0需/0诺   src/main.rs:442   无契约（视为 assumed）
+--------------------------------------------------------------------------------------
+GATE: PASS
+  提醒：这些公开函数只有 assumed（无契约或无覆盖）：arg_value, read_crate_name, verdict_fail, same_file, days_from_civil, parse_ymd, today_days, parse_waivers, load_waivers, split_fails, is_equivalent, covers, sampleable_rec, reach_reason, effectful, norm_ty, sampleable, generate, index, propagate, reverse, ancestors, ancestors_with, public_failures, counts, literal_spans, negate_at, parse_mask, run, witness_names, print, json, rel, export_md, export_json, markdown, table, table_ex, json, esc, rank, from_rank, from_name, name, has_contract, collect, is_fn_start
+  另有 33 个抽不到（&self / async / unsafe / 参数在射程外 / 带副作用）：写了契约即判红，没写只报原因

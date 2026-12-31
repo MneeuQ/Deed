@@ -1,0 +1,27 @@
+违约明细（子句原文）：
+  deed: median 的 ensures#2 违约： result == a || result == b || result == c
+  deed: median 的 ensures#2 违约： result == a || result == b || result == c
+  deed: median 的 ensures#2 违约： result == a || result == b || result == c
+  deed: median 的 ensures#2 违约： result == a || result == b || result == c
+反例留档（照着这组参数就能复现）：
+  deed witness: median(a=-2, b=-380, c=1) :: panicked at src/lib.rs:27:1: | deed: postcondition failed in median mask=4
+  deed witness: bucket(a=-2, b=-380, c=1) :: panicked at src/lib.rs:27:1: | deed: postcondition failed in median mask=4
+
+
+TRUST REPORT (P1 / Rust)   demo
+7 个函数 · 扫描 <N> ms · 可达 7/7 · proved 0 / tested 2 / assumed 3 / unproven 2
+--------------------------------------------------------------------------------------
+  unproven ✗ pub bucket            契约 1需/1诺   src/lib.rs:40   依赖衰减: bucket → median
+  unproven ✗ pub median            契约 1需/3诺   src/lib.rs:33   违约：后置条件
+  assumed  · pub scale             契约 0需/0诺   src/lib.rs:45   无契约（视为 assumed）
+  assumed  · pub scaled_pass       契约 1需/1诺   src/lib.rs:52   依赖衰减: scaled_pass → scale
+  assumed  · pub unchecked_add     契约 0需/0诺   src/lib.rs:57   无契约（视为 assumed）
+  tested   ✓ pub clamp             契约 1需/3诺   src/lib.rs:15   抽样未违约
+  tested   ✓ pub mid               契约 0需/3诺   src/lib.rs:71   抽样未违约
+--------------------------------------------------------------------------------------
+GATE: FAIL
+  公开 API `median` 暴露未兑现契约：median
+  公开 API `bucket` 暴露未兑现契约：bucket → median
+  提醒：这些公开函数只有 assumed（无契约或无覆盖）：scale, scaled_pass, unchecked_add
+
+证据强度：每个契约函数 120000 次抽样（--min-samples 可对它设底）

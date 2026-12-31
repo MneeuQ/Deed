@@ -1,0 +1,18 @@
+
+TRUST REPORT (P1 / Rust)   tankdemo
+10 个函数 · 扫描 <N> ms · 可达 10/10 · proved 0 / tested 10 / assumed 0 / unproven 0
+--------------------------------------------------------------------------------------
+  tested   ✓ pub cooldown_after    契约 3需/3诺   src/lib.rs:49   抽样未违约
+  tested   ✓ pub hp_after          契约 1需/1诺   src/lib.rs:94   抽样未违约
+  tested   ✓ pub k1_preview_is_sound契约 2需/1诺   src/balance.rs:46   抽样未违约
+  tested   ✓ pub k2_fire_range_is_covered契约 4需/1诺   src/balance.rs:76   抽样未违约
+  tested   ✓ pub k2_shell_reach    契约 2需/1诺   src/balance.rs:64   抽样未违约
+  tested   ✓ pub k3_point_blank_gap契约 4需/1诺   src/balance.rs:99   抽样未违约
+  tested   ✓ pub lead_x            契约 4需/3诺   src/lib.rs:74   抽样未违约
+  tested   ✓ pub ray_hit_distance  契约 1需/3诺   src/lib.rs:23   抽样未违约
+  tested   ✓ pub spawn_gap         契约 1需/3诺   src/lib.rs:88   抽样未违约
+  tested   ✓ pub walk_mult         契约 2需/2诺   src/lib.rs:109   抽样未违约
+--------------------------------------------------------------------------------------
+GATE: PASS
+
+证据强度：每个契约函数 120000 次抽样（--min-samples 可对它设底）

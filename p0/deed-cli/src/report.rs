@@ -3,6 +3,7 @@
 use deed_macros::contract;
 
 use crate::graph;
+use crate::i18n;
 use crate::scan::{FnRec, Status};
 use std::path::Path;
 
@@ -25,24 +26,46 @@ pub fn rel(file: &Path, dir: &Path) -> String {
 /// 契约清单回答「它答应了我什么」。后者是要被贴进上下文里的，
 /// 所以只留签名和契约原文，不生成、不算、不评价。
 pub fn export_md(crate_name: &str, dir: &Path, recs: &[FnRec]) -> String {
-    let mut s = format!("# {crate_name} 契约清单\n\n");
-    s.push_str("改这个 crate 的代码之前，先看这些「已经答应出去的性质」。\n");
-    s.push_str("每条的兑现状态见信任表（`deed gate --md`）。\n\n");
+    let en = i18n::is_en();
+    let mut s = if en {
+        format!("# {crate_name} contract list\n\n")
+    } else {
+        format!("# {crate_name} 契约清单\n\n")
+    };
+    if en {
+        s.push_str("Before changing code in this crate, read what it has already promised.\n");
+        s.push_str("Whether each promise is honored is in the trust report (`deed gate --md`).\n\n");
+    } else {
+        s.push_str("改这个 crate 的代码之前，先看这些「已经答应出去的性质」。\n");
+        s.push_str("每条的兑现状态见信任表（`deed gate --md`）。\n\n");
+    }
     let mut any = false;
     for r in recs.iter().filter(|r| r.has_contract()) {
         any = true;
         s.push_str(&format!("## `{}`\n\n", r.name));
         s.push_str(&format!("{}:{}\n\n", rel(&r.file, dir), r.start));
         for q in &r.requires {
-            s.push_str(&format!("- 前提：`{}`\n", q));
+            if en {
+                s.push_str(&format!("- requires: `{}`\n", q));
+            } else {
+                s.push_str(&format!("- 前提：`{}`\n", q));
+            }
         }
         for e in &r.ensures {
-            s.push_str(&format!("- 承诺：`{}`\n", e));
+            if en {
+                s.push_str(&format!("- ensures: `{}`\n", e));
+            } else {
+                s.push_str(&format!("- 承诺：`{}`\n", e));
+            }
         }
         s.push('\n');
     }
     if !any {
-        s.push_str("（这个 crate 里没有任何函数挂契约。）\n");
+        if en {
+            s.push_str("(no function in this crate carries a contract.)\n");
+        } else {
+            s.push_str("（这个 crate 里没有任何函数挂契约。）\n");
+        }
     }
     s
 }
@@ -78,24 +101,49 @@ pub fn markdown(crate_name: &str, dir: &Path, recs: &[FnRec], _scan_ms: u128) ->
     sorted.sort_by_key(|r| (r.effective.rank(), r.name.clone()));
     let (p, t, a, u) = graph::counts(recs);
     let mut s = String::new();
-    s.push_str(&format!("# {crate_name} 信任表（自动生成，勿手改）\n\n"));
+    if i18n::is_en() {
+        s.push_str(&format!("# {crate_name} trust report (generated, do not edit)\n\n"));
+    } else {
+        s.push_str(&format!("# {crate_name} 信任表（自动生成，勿手改）\n\n"));
+    }
     // 刻意不写扫描耗时：它是波动的，写进去 `--check` 就永远判「文档过期」。
-    s.push_str(&format!(
-        "{} 个函数 · proved {p} / tested {t} / assumed {a} / unproven {u}\n\n",
-        recs.len()
-    ));
-    s.push_str("| 等级 | 函数 | 契约 | 位置 | 依据 |\n|---|---|---|---|---|\n");
-    for r in sorted {
+    if i18n::is_en() {
         s.push_str(&format!(
-            "| {} | `{}` | {}需/{}诺 | {}:{} | {} |\n",
-            r.effective.name(),
-            r.name,
-            r.requires.len(),
-            r.ensures.len(),
-            rel(&r.file, dir),
-            r.start,
-            esc(&r.reason)
+            "{} functions · proved {p} / tested {t} / assumed {a} / unproven {u}\n\n",
+            recs.len()
         ));
+        s.push_str("| level | function | contracts | location | basis |\n|---|---|---|---|---|\n");
+    } else {
+        s.push_str(&format!(
+            "{} 个函数 · proved {p} / tested {t} / assumed {a} / unproven {u}\n\n",
+            recs.len()
+        ));
+        s.push_str("| 等级 | 函数 | 契约 | 位置 | 依据 |\n|---|---|---|---|---|\n");
+    }
+    for r in sorted {
+        if i18n::is_en() {
+            s.push_str(&format!(
+                "| {} | `{}` | {}req/{}ens | {}:{} | {} |\n",
+                r.effective.name(),
+                r.name,
+                r.requires.len(),
+                r.ensures.len(),
+                rel(&r.file, dir),
+                r.start,
+                esc(&r.reason)
+            ));
+        } else {
+            s.push_str(&format!(
+                "| {} | `{}` | {}需/{}诺 | {}:{} | {} |\n",
+                r.effective.name(),
+                r.name,
+                r.requires.len(),
+                r.ensures.len(),
+                rel(&r.file, dir),
+                r.start,
+                esc(&r.reason)
+            ));
+        }
     }
     s
 }
@@ -126,14 +174,27 @@ pub fn table_ex(crate_name: &str, dir: &Path, recs: &[FnRec], scan_ms: u128, dif
     sorted.sort_by_key(|r| (r.effective.rank(), r.name.clone()));
     let (p, t, a, u) = graph::counts(recs);
     let (reach, unreach) = reach_split(recs);
-    let mut head = format!(
-        "{} 个函数 · 扫描 {} ms · 可达 {reach}/{n} · proved {p} / tested {t} / assumed {a} / unproven {u}",
-        recs.len(),
-        scan_ms,
-        n = recs.len()
-    );
+    let mut head = if i18n::is_en() {
+        format!(
+            "{} functions · scanned {} ms · reachable {reach}/{n} · proved {p} / tested {t} / assumed {a} / unproven {u}",
+            recs.len(),
+            scan_ms,
+            n = recs.len()
+        )
+    } else {
+        format!(
+            "{} 个函数 · 扫描 {} ms · 可达 {reach}/{n} · proved {p} / tested {t} / assumed {a} / unproven {u}",
+            recs.len(),
+            scan_ms,
+            n = recs.len()
+        )
+    };
     if let Some((touched, skipped)) = diff {
-        head.push_str(&format!(" · 增量: 触碰 {touched} 个，跳过 {skipped} 个未受影响"));
+        if i18n::is_en() {
+            head.push_str(&format!(" · incremental: {touched} touched, {skipped} unaffected skipped"));
+        } else {
+            head.push_str(&format!(" · 增量: 触碰 {touched} 个，跳过 {skipped} 个未受影响"));
+        }
     }
     println!("{head}");
     println!("{}", "-".repeat(86));
@@ -145,18 +206,33 @@ pub fn table_ex(crate_name: &str, dir: &Path, recs: &[FnRec], scan_ms: u128, dif
             Status::Unproven => "✗",
         };
         let vis = if r.is_pub { "pub " } else { "    " };
-        println!(
-            "  {tag:<9}{mark} {vis}{name:<18}契约 {req}需/{ens}诺   {file}:{line}   {reason}",
-            tag = tag,
-            mark = mark,
-            vis = vis,
-            name = r.name,
-            req = r.requires.len(),
-            ens = r.ensures.len(),
-            file = rel(&r.file, dir),
-            line = r.start,
-            reason = r.reason
-        );
+        if i18n::is_en() {
+            println!(
+                "  {tag:<9}{mark} {vis}{name:<18}contract {req}req/{ens}ens  {file}:{line}   {reason}",
+                tag = tag,
+                mark = mark,
+                vis = vis,
+                name = r.name,
+                req = r.requires.len(),
+                ens = r.ensures.len(),
+                file = rel(&r.file, dir),
+                line = r.start,
+                reason = r.reason
+            );
+        } else {
+            println!(
+                "  {tag:<9}{mark} {vis}{name:<18}契约 {req}需/{ens}诺   {file}:{line}   {reason}",
+                tag = tag,
+                mark = mark,
+                vis = vis,
+                name = r.name,
+                req = r.requires.len(),
+                ens = r.ensures.len(),
+                file = rel(&r.file, dir),
+                line = r.start,
+                reason = r.reason
+            );
+        }
     }
     println!("{}", "-".repeat(86));
 
@@ -169,13 +245,19 @@ pub fn table_ex(crate_name: &str, dir: &Path, recs: &[FnRec], scan_ms: u128, dif
     if live.is_empty() {
         if waived.is_empty() {
             println!("GATE: PASS");
+        } else if i18n::is_en() {
+            println!("GATE: PASS ({} violation(s) waived and accounted for)", waived.len());
         } else {
             println!("GATE: PASS（其中 {} 处违约已认领豁免）", waived.len());
         }
     } else {
         println!("GATE: FAIL");
         for (f, path) in fails.iter().filter(|(f, _)| !waived.iter().any(|w| w == f)) {
-            println!("  公开 API `{f}` 暴露未兑现契约：{}", path.join(" → "));
+            if i18n::is_en() {
+                println!("  public API `{f}` exposes an unhonored contract: {}", path.join(" → "));
+            } else {
+                println!("  公开 API `{f}` 暴露未兑现契约：{}", path.join(" → "));
+            }
         }
         let private: Vec<&str> = recs
             .iter()
@@ -183,7 +265,11 @@ pub fn table_ex(crate_name: &str, dir: &Path, recs: &[FnRec], scan_ms: u128, dif
             .map(|r| r.name.as_str())
             .collect();
         if !private.is_empty() {
-            println!("  其余未兑现（非 pub）：{}", private.join(", "));
+            if i18n::is_en() {
+                println!("  other unhonored (non-pub): {}", private.join(", "));
+            } else {
+                println!("  其余未兑现（非 pub）：{}", private.join(", "));
+            }
         }
     }
     let assumed_pub: Vec<&str> = recs
@@ -192,12 +278,25 @@ pub fn table_ex(crate_name: &str, dir: &Path, recs: &[FnRec], scan_ms: u128, dif
         .map(|r| r.name.as_str())
         .collect();
     if !assumed_pub.is_empty() {
-        println!("  提醒：这些公开函数只有 assumed（无契约或无覆盖）：{}", assumed_pub.join(", "));
+        if i18n::is_en() {
+            println!(
+                "  note: these public functions are only assumed (no contract or no coverage): {}",
+                assumed_pub.join(", ")
+            );
+        } else {
+            println!("  提醒：这些公开函数只有 assumed（无契约或无覆盖）：{}", assumed_pub.join(", "));
+        }
     }
     // 尾注把「足够不着」说清楚：表头那个「可达」是分子，这个数是分母的差额。
     // 不看这一句，读者只会看到一堆 assumed，分不清「还没写」和「写了也验不了」。
     if unreach > 0 {
-        println!("  另有 {unreach} 个抽不到（&self / async / unsafe / 参数在射程外 / 带副作用）：写了契约即判红，没写只报原因");
+        if i18n::is_en() {
+            println!(
+                "  a further {unreach} cannot be sampled (&self / async / unsafe / params out of range / side effects): with a contract they gate red, without one only the reason is shown"
+            );
+        } else {
+            println!("  另有 {unreach} 个抽不到（&self / async / unsafe / 参数在射程外 / 带副作用）：写了契约即判红，没写只报原因");
+        }
     }
     println!();
 }

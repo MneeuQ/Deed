@@ -75,24 +75,26 @@ cargo build --release --bin deed
 ./target/release/deed gate --crate tankdemo  # expect PASS, exit 0
 ```
 
-On the broken one, verbatim output (repeated violation lines collapsed; the CLI's report text is
-Chinese today — see Status; the exit code and JSON output are what CI reads):
+On the broken one, verbatim output (repeated violation lines collapsed; the exit code and the
+JSON output are what CI reads, the report text follows the language you ask for):
 
 ```
-违约明细（子句原文）：
-  deed: median 的 ensures#2 违约： result == a || result == b || result == c
-反例留档（照着这组参数就能复现）：
+violations (verbatim clauses):
+  deed: median ensures#2 violated: result == a || result == b || result == c
+counterexamples (replay these exact arguments to reproduce):
   deed witness: median(a=-2, b=-380, c=1) :: postcondition failed in median mask=4
   deed witness: bucket(a=-2, b=-380, c=1) :: postcondition failed in median mask=4
 
 TRUST REPORT (P1 / Rust)   demo
-7 个函数 · 扫描 8 ms · 可达 7/7 · proved 0 / tested 2 / assumed 3 / unproven 2
-  unproven ✗ pub bucket   契约 1需/1诺   src/lib.rs:40   依赖衰减: bucket → median
-  unproven ✗ pub median   契约 1需/3诺   src/lib.rs:33   违约：后置条件
-  assumed  · pub scale    契约 0需/0诺   src/lib.rs:45   无契约（视为 assumed）
+7 functions · scanned 4 ms · reachable 7/7 · proved 0 / tested 2 / assumed 3 / unproven 2
+--------------------------------------------------------------------------------------
+  unproven ✗ pub bucket            contract 1req/1ens  src/lib.rs:40   dependency decay: bucket → median
+  unproven ✗ pub median            contract 1req/3ens  src/lib.rs:33   violated: postcondition
+  assumed  · pub scale             contract 0req/0ens  src/lib.rs:45   no contract (counted as assumed)
+--------------------------------------------------------------------------------------
 GATE: FAIL
-  公开 API `median` 暴露未兑现契约：median
-  公开 API `bucket` 暴露未兑现契约：bucket → median
+  public API `median` exposes an unhonored contract: median
+  public API `bucket` exposes an unhonored contract: bucket → median
 exit=1
 ```
 
@@ -125,10 +127,10 @@ On any real codebase, `scan` gives the lay of the land without running anything:
 
 ```
 $ ./target/release/deed scan --crate deed-cli
-77 个函数 · 扫描 28 ms · 可达 44/77 · proved 0 / tested 0 / assumed 77 / unproven 0
+87 functions · scanned 47 ms · reachable 48/87 · proved 0 / tested 0 / assumed 87 / unproven 0
 ```
 
-77 functions, 18 ms, 44 reachable by the sampler, 0 with contracts. That output is the value
+87 functions, 47 ms, 48 reachable by the sampler, 0 with contracts. That output is the value
 proposition: nobody knows that number about their own repo.
 
 > The report and the exit code are generated from one source, and assertions in the repo pin them
@@ -283,8 +285,9 @@ not yet battle-tested elsewhere.
 
 Deliberately not done, and not pretended otherwise: formal proof backend, `async fn` sampling,
 generic `impl<T>` instantiation, mutating methods (only top-level functions), sandboxed execution,
-million-line validation, and **localization of the human-readable report text — it is Chinese only
-today** (exit codes, `--json` keys and the witness line format are stable and language-neutral).
+million-line validation. The report text is bilingual as of 0.1.6 — Chinese by default,
+`DEED_LANG=en` or `--lang en` for English — and the machine-facing parts (exit codes, `--json` keys,
+the witness line format) never change with the language, so CI and agents see one stable contract.
 `ROADMAP.md` lists each with the reasoning.
 
 Self-verification, if you want more than the 30-second check above: `p0/run_gates.sh --quick`
@@ -293,8 +296,7 @@ today, and include checks that *must* stay red.
 
 Where the numbers come from: `docs/ENGINEERING.md` is the engineering log — every measured figure
 with its date, the three shapes of false green this tool was built to expose (including the ones it
-found in itself), and the sampling traps behind each whitelist entry. It is Chinese only, like the
-report text.
+found in itself), and the sampling traps behind each whitelist entry. It is in Chinese, unlike the report text.
 
 ## License
 

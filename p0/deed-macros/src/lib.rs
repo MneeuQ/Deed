@@ -161,10 +161,16 @@ pub fn contract(attr: TokenStream, item: TokenStream) -> TokenStream {
             let arr = texts.iter().map(|t| quote_str(t)).collect::<Vec<_>>().join(", ");
             block.extend(ts(&format!(
                 "if __deed_bad != 0u32 {{ let __deed_txt: [&str; {bit}] = [{arr}]; \
+                 let __deed_en = ::std::env::var(\"DEED_LANG\") \
+                 .map(|v| v.starts_with(\"en\")).unwrap_or(false); \
                  let mut __deed_i = 0usize; \
                  while __deed_i < {bit} {{ \
                  if __deed_bad & (1u32 << __deed_i) != 0u32 {{ \
+                 if __deed_en {{ \
+                 eprintln!(\"deed: {fname} ensures#{{}} violated: {{}}\", __deed_i, __deed_txt[__deed_i]); \
+                 }} else {{ \
                  eprintln!(\"deed: {fname} 的 ensures#{{}} 违约： {{}}\", __deed_i, __deed_txt[__deed_i]); }} \
+                 }} \
                  __deed_i += 1; }} }}"
             )));
         }

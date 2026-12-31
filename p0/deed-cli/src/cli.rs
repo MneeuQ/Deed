@@ -161,7 +161,12 @@ pub fn parse_waivers(text: &str) -> Vec<Waiver> {
 pub fn load_waivers(path: &std::path::Path) -> Result<Vec<Waiver>, String> {
     std::fs::read_to_string(path)
         .map(|t| parse_waivers(&t))
-        .map_err(|e| format!("豁免清单读不了 {}：{e}", path.display()))
+        .map_err(|e| {
+            crate::i18n::line(
+                format!("豁免清单读不了 {}：{e}", path.display()),
+                format!("cannot read the waiver ledger {}: {e}", path.display()),
+            )
+        })
 }
 
 /// 把违约分成两堆：真的该红的（fails）和已认领的（waived）。
